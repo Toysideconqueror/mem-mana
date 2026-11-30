@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClubPass · Tuyển thành viên CLB theo từng vòng</title>
+  <meta name="description" content="ClubPass giúp CLB mở đợt tuyển 2 vòng, sơ tuyển hồ sơ, xếp ca phỏng vấn không trùng lịch và giữ nhận xét nội bộ đúng người được xem." />
+  <meta name="theme-color" content="#000000" />
+  <meta property="og:title" content="ClubPass · Tuyển thành viên CLB theo từng vòng" />
+  <meta property="og:description" content="Sơ tuyển, chọn ca, phỏng vấn, công bố. Một luồng, không trùng lịch, không lộ nhận xét." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Nền: các khối sáng xám mờ để lớp kính có thứ để làm mờ -->
+  <div class="backdrop" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="grid-lines"></span>
+    <span class="grain"></span>
+  </div>
+
+  <header class="nav-wrap">
+    <nav class="nav glass" aria-label="Điều hướng chính">
+      <a href="#top" class="brand" aria-label="ClubPass, về đầu trang">
+        <span class="brand-mark" aria-hidden="true"></span>
+        ClubPass
+      </a>
+      <ul class="nav-links">
+        <li><a href="#van-de">Vấn đề</a></li>
+        <li><a href="#quy-trinh">Quy trình</a></li>
+        <li><a href="#tinh-nang">Tính năng</a></li>
+        <li><a href="#vai-tro">Vai trò</a></li>
+      </ul>
+      <a href="#demo" class="btn btn-light btn-sm">Thử demo</a>
+      <button class="nav-toggle" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu">
+        <span></span><span></span>
+      </button>
+    </nav>
+    <div class="mobile-menu glass" id="mobile-menu" hidden>
+      <a href="#van-de">Vấn đề</a>
+      <a href="#quy-trinh">Quy trình</a>
+      <a href="#tinh-nang">Tính năng</a>
+      <a href="#vai-tro">Vai trò</a>
+      <a href="#demo">Thử demo</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy reveal">
+        <p class="eyebrow glass-chip"><span class="dot"></span> Đề tài số 7 · Quản lý tuyển thành viên CLB</p>
+        <h1>Tuyển thành viên CLB.<br /><span class="dim">Gọn từng vòng.</span></h1>
+        <p class="lead">
+          ClubPass gom cả đợt tuyển vào một luồng: nộp đơn, sơ tuyển, chọn ca phỏng vấn, công bố kết quả.
+          Không trùng lịch, không giành chỗ cuối, không lộ nhận xét nội bộ.
+        </p>
+        <div class="cta-row">
+          <a href="#demo" class="btn btn-light">Thử chọn ca phỏng vấn</a>
+          <a href="#quy-trinh" class="btn btn-glass">Xem quy trình 2 vòng</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>2</dt><dd>vòng tuyển trong một đợt</dd></div>
+          <div><dt>0</dt><dd>ca phỏng vấn bị trùng giờ</dd></div>
+          <div><dt>3</dt><dd>vai trò, mỗi vai một quyền</dd></div>
+        </dl>
+      </div>
+
+      <!-- Thẻ minh hoạ sản phẩm -->
+      <div class="hero-visual reveal" aria-label="Minh hoạ màn hình đợt tuyển">
+        <div class="panel glass tilt">
+          <div class="panel-head">
+            <div>
+              <p class="mono muted">ĐỢT TUYỂN · GEN 12</p>
+              <p class="panel-title">CLB Truyền thông · Thu 2026</p>
+            </div>
+            <span class="pill pill-solid">Đang mở</span>
+          </div>
+
+          <div class="rounds">
+            <div class="round done">
+              <span class="round-no">01</span>
+              <div>
+                <p class="round-name">Sơ tuyển hồ sơ</p>
+                <p class="muted small">120 đơn · 64 qua vòng</p>
+              </div>
+              <span class="check" aria-label="Đã xong">✓</span>
+            </div>
+            <div class="round active">
+              <span class="round-no">02</span>
+              <div>
+                <p class="round-name">Phỏng vấn</p>
+                <p class="muted small">Đang xếp ca · 41/64 đã chọn</p>
+              </div>
+              <span class="bar"><i style="width:64%"></i></span>
+            </div>
+          </div>
+
+          <p class="mono muted label">CA PHỎNG VẤN · THỨ BẢY 12/12</p>
+          <div class="mini-slots">
+            <span class="mini-slot">08:00<em>2 chỗ</em></span>
+            <span class="mini-slot full">09:00<em>Hết</em></span>
+            <span class="mini-slot picked">10:00<em>Ca của bạn</em></span>
+            <span class="mini-slot">14:00<em>1 chỗ</em></span>
+          </div>
+        </div>
+
+        <div class="float-card glass f1">
+          <span class="lock" aria-hidden="true"></span>
+          <div>
+            <p class="small strong">Nhận xét nội bộ</p>
+            <p class="muted xsmall">Chỉ người được phân công xem</p>
+          </div>
+        </div>
+        <div class="float-card glass f2">
+          <span class="ok" aria-hidden="true">✓</span>
+          <div>
+            <p class="small strong">Đã đổi sang ca 10:00</p>
+            <p class="muted xsmall">Không trùng lịch người phỏng vấn</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VẤN ĐỀ -->
+    <section class="section" id="van-de">
+      <div class="section-head reveal">
+        <p class="eyebrow mono">01 / BỐI CẢNH</p>
+        <h2>Mùa tuyển nào cũng rối ở đúng ba chỗ.</h2>
+        <p class="lead narrow">Form để nhận đơn, bảng tính để chấm, nhóm chat để hẹn lịch. Ba công cụ rời nhau, và những lỗi này lặp lại mỗi kỳ.</p>
+      </div>
+      <div class="problems">
+        <article class="card glass reveal">
+          <span class="num">A</span>
+          <h3>Trùng ca phỏng vấn</h3>
+          <p>Ứng viên xin đổi giờ qua tin nhắn. Ban tuyển sửa tay, rồi một người phỏng vấn bị xếp hai ca cùng lúc.</p>
+        </article>
+        <article class="card glass reveal">
+          <span class="num">B</span>
+          <h3>Giành chỗ cuối</h3>
+          <p>Ca chỉ còn một chỗ, hai bạn cùng điền form. Cả hai đều nghĩ mình đã có ca, và một bạn đến nơi thì không có tên.</p>
+        </article>
+        <article class="card glass reveal">
+          <span class="num">C</span>
+          <h3>Lộ nhận xét nội bộ</h3>
+          <p>Nhận xét viết chung một bảng tính được chia sẻ rộng. Ai có link cũng đọc được đánh giá về người khác.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- QUY TRÌNH -->
+    <section class="section" id="quy-trinh">
+      <div class="section-head reveal">
+        <p class="eyebrow mono">02 / QUY TRÌNH</p>
+        <h2>Một đợt tuyển, hai vòng, sáu bước.</h2>
+      </div>
+      <ol class="flow">
+        <li class="flow-step glass reveal">
+          <span class="step-no mono">01</span>
+          <h3>Mở đợt tuyển</h3>
+          <p>Ban tuyển đặt thời hạn nộp đơn, lịch phỏng vấn và số chỗ mỗi ca.</p>
+          <span class="tag">Ban tuyển</span>
+        </li>
+        <li class="flow-step glass reveal">
+          <span class="step-no mono">02</span>
+          <h3>Nộp đơn</h3>
+          <p>Ứng viên xem đợt tuyển đang mở và gửi hồ sơ trước hạn.</p>
+          <span class="tag">Ứng viên</span>
+        </li>
+        <li class="flow-step glass reveal round-mark">
+          <span class="step-top"><span class="step-no mono">03</span><span class="round-badge">Vòng 1</span></span>
+          <h3>Sơ tuyển</h3>
+          <p>Lọc hồ sơ, ghi kết quả từng đơn, mời người qua vòng chọn ca.</p>
+          <span class="tag">Ban tuyển</span>
+        </li>
+        <li class="flow-step glass reveal">
+          <span class="step-no mono">04</span>
+          <h3>Chọn hoặc đổi ca</h3>
+          <p>Chỉ hiện ca còn chỗ. Hệ thống đối chiếu lịch ứng viên và người phỏng vấn trước khi xác nhận.</p>
+          <span class="tag">Ứng viên</span>
+        </li>
+        <li class="flow-step glass reveal round-mark">
+          <span class="step-top"><span class="step-no mono">05</span><span class="round-badge">Vòng 2</span></span>
+          <h3>Phỏng vấn</h3>
+          <p>Người phỏng vấn xem hồ sơ được giao, chấm theo tiêu chí, gửi kết quả.</p>
+          <span class="tag">Người phỏng vấn</span>
+        </li>
+        <li class="flow-step glass reveal">
+          <span class="step-no mono">06</span>
+          <h3>Công bố</h3>
+          <p>Ban tuyển tổng hợp đánh giá và công bố. Ứng viên theo dõi kết quả từng vòng.</p>
+          <span class="tag">Ban tuyển</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- TÍNH NĂNG -->
+    <section class="section" id="tinh-nang">
+      <div class="section-head reveal">
+        <p class="eyebrow mono">03 / TÍNH NĂNG</p>
+        <h2>Ba điểm cốt lõi, làm cho đúng.</h2>
+      </div>
+      <div class="bento">
+        <article class="card glass big reveal">
+          <p class="mono muted">KIỂM TRA TRÙNG CA</p>
+          <h3>Đặt và đổi ca không bao giờ chồng giờ.</h3>
+          <p>Mỗi lần chọn hoặc đổi ca, ClubPass so lịch của ứng viên với lịch của người phỏng vấn được giao. Ca gây trùng sẽ bị chặn kèm lý do, thay vì để ban tuyển phát hiện vào ngày phỏng vấn.</p>
+          <div class="timeline" aria-hidden="true">
+            <div class="tl-row"><span class="tl-label">Ứng viên</span><span class="tl-track"><i class="tl-block" style="left:5%;width:22%">Lịch học</i><i class="tl-block ghost" style="left:55%;width:14%">10:00</i></span></div>
+            <div class="tl-row"><span class="tl-label">Người PV</span><span class="tl-track"><i class="tl-block" style="left:30%;width:18%">Ca khác</i><i class="tl-block ghost" style="left:55%;width:14%">10:00</i></span></div>
+            <div class="tl-axis mono"><span>08:00</span><span>10:00</span><span>12:00</span></div>
+          </div>
+        </article>
+        <article class="card glass reveal">
+          <p class="mono muted">GIỮ CHỖ NGUYÊN TỬ</p>
+          <h3>Chỗ cuối chỉ thuộc về một người.</h3>
+          <p>Giữ chỗ và trừ số chỗ diễn ra trong cùng một bước. Hai người bấm cùng lúc thì một người nhận ca, người kia được báo ngay để chọn ca khác.</p>
+        </article>
+        <article class="card glass reveal">
+          <p class="mono muted">PHÂN QUYỀN</p>
+          <h3>Nhận xét nội bộ đúng người xem.</h3>
+          <p>Chỉ người phỏng vấn được phân công và ban tuyển đọc được nhận xét. Ứng viên chỉ thấy kết quả đã công bố.</p>
+        </article>
+        <article class="card glass reveal">
+          <p class="mono muted">THEO DÕI</p>
+          <h3>Kết quả từng vòng, rõ ràng.</h3>
+          <p>Ứng viên biết mình đang ở đâu: đã nộp, qua sơ tuyển, đã chọn ca, chờ kết quả.</p>
+        </article>
+        <article class="card glass wide reveal">
+          <div class="wide-copy">
+            <p class="mono muted">THỐNG KÊ</p>
+            <h3>Tỷ lệ qua từng vòng.</h3>
+            <p>Ban tuyển thấy ngay đợt tuyển đang lọc chặt hay lỏng.</p>
+            <p class="xsmall muted">Số liệu minh hoạ.</p>
+          </div>
+          <div class="funnel" aria-label="Phễu tuyển: 120 đơn, 64 qua sơ tuyển, 28 trúng tuyển">
+            <div class="funnel-row"><span>Nộp đơn</span><span class="funnel-bar"><i data-w="100"></i></span><b>120</b></div>
+            <div class="funnel-row"><span>Qua sơ tuyển</span><span class="funnel-bar"><i data-w="53"></i></span><b>64</b></div>
+            <div class="funnel-row"><span>Trúng tuyển</span><span class="funnel-bar"><i data-w="23"></i></span><b>28</b></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section class="section" id="demo">
+      <div class="section-head reveal">
+        <p class="eyebrow mono">04 / THỬ NGAY</p>
+        <h2>Chọn ca như một ứng viên.</h2>
+        <p class="lead narrow">Bạn đang giữ ca 10:00 và có lịch học 14:00 đến 16:00. Thử đổi sang ca khác, hoặc mô phỏng hai người cùng bấm vào chỗ cuối.</p>
+      </div>
+      <div class="demo glass reveal">
+        <div class="demo-head">
+          <div>
+            <p class="mono muted">THỨ BẢY 12/12 · PHÒNG AL-R203</p>
+            <p class="panel-title">Ca phỏng vấn vòng 2</p>
+          </div>
+          <button class="btn btn-glass btn-sm" id="race-btn" type="button">Mô phỏng tranh chỗ cuối</button>
+        </div>
+        <div class="slots" id="slots" role="list"></div>
+        <div class="demo-foot">
+          <p class="toast" id="toast" role="status" aria-live="polite">Chọn một ca để đổi.</p>
+          <button class="link-btn" id="reset-btn" type="button">Đặt lại</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VAI TRÒ -->
+    <section class="section" id="vai-tro">
+      <div class="section-head reveal">
+        <p class="eyebrow mono">05 / VAI TRÒ</p>
+        <h2>Ba vai trò, mỗi người thấy đúng phần của mình.</h2>
+      </div>
+      <div class="actors">
+        <article class="card glass reveal">
+          <h3>Ứng viên</h3>
+          <ul class="ticks">
+            <li>Xem đợt tuyển đang mở và nộp đơn</li>
+            <li>Theo dõi kết quả từng vòng</li>
+            <li>Chọn hoặc đổi ca còn chỗ sau khi qua sơ tuyển</li>
+          </ul>
+        </article>
+        <article class="card glass reveal">
+          <h3>Ban tuyển CLB</h3>
+          <ul class="ticks">
+            <li>Tạo đợt tuyển 2 vòng, thời hạn và lịch phỏng vấn</li>
+            <li>Lọc hồ sơ, ghi kết quả sơ tuyển, mời chọn ca</li>
+            <li>Tổng hợp đánh giá và công bố kết quả</li>
+          </ul>
+        </article>
+        <article class="card glass reveal">
+          <h3>Người phỏng vấn</h3>
+          <ul class="ticks">
+            <li>Xem lịch và hồ sơ được giao</li>
+            <li>Nhập nhận xét theo tiêu chí</li>
+            <li>Chuyển kết quả cho ban tuyển</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="perm glass reveal">
+        <div class="perm-copy">
+          <p class="mono muted">XEM DƯỚI GÓC NHÌN</p>
+          <div class="seg" role="tablist" aria-label="Chọn vai trò">
+            <button role="tab" aria-selected="true" data-role="board">Ban tuyển</button>
+            <button role="tab" aria-selected="false" data-role="assigned">Người PV được giao</button>
+            <button role="tab" aria-selected="false" data-role="other">Người PV khác</button>
+            <button role="tab" aria-selected="false" data-role="candidate">Ứng viên</button>
+          </div>
+          <p class="perm-note" id="perm-note">Ban tuyển thấy toàn bộ hồ sơ và nhận xét để tổng hợp kết quả.</p>
+        </div>
+        <div class="profile glass-inner">
+          <div class="profile-head">
+            <span class="avatar" aria-hidden="true">NA</span>
+            <div>
+              <p class="strong">Nguyễn An · SE19xxxx</p>
+              <p class="muted small">Ca 10:00 · Người PV: Trần Minh</p>
+            </div>
+            <span class="pill" id="perm-status">Qua sơ tuyển</span>
+          </div>
+          <div class="note" id="note">
+            <p class="mono muted xsmall">NHẬN XÉT NỘI BỘ</p>
+            <p class="note-body">Giao tiếp tốt, có sản phẩm thiết kế thực tế. Cần hỏi thêm về khả năng cam kết thời gian. Đề xuất: Đạt (8/10).</p>
+            <div class="note-lock" aria-hidden="true"><span class="lock"></span><span id="lock-text">Bạn không có quyền xem</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA / ĐỘI -->
+    <section class="section">
+      <div class="cta glass reveal">
+        <p class="eyebrow mono">NHÓM NUGIT · MÔN AI THỰC CHIẾN</p>
+        <h2>Một đợt tuyển. Hai vòng.<br /><span class="dim">Không còn bảng tính rời rạc.</span></h2>
+        <p class="lead narrow">ClubPass là dự án demo cho đề tài số 7: quản lý tuyển thành viên CLB theo từng vòng.</p>
+        <div class="cta-row center">
+          <a href="#demo" class="btn btn-light">Thử demo</a>
+          <a href="https://fpt-ai-course-topics.vercel.app/" class="btn btn-glass" target="_blank" rel="noopener">Xem đề tài gốc</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="brand small"><span class="brand-mark" aria-hidden="true"></span>ClubPass</span>
+    <span class="muted small">© 2026 Nhóm NuGit · Dự án học tập, không dùng cho mục đích thương mại.</span>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
