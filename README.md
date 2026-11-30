@@ -2,15 +2,16 @@
 
 Landing page cho **ClubPass**, dự án demo đề tài số 7 *Quản lý tuyển thành viên CLB theo từng vòng* (môn AI Thực Chiến, nhóm NuGit).
 
-Trang tĩnh thuần HTML, CSS và JavaScript, không cần build. Phong cách đen trắng, liquid glass.
+Trang tĩnh thuần HTML, CSS và JavaScript, không cần build. Phong cách đen trắng, liquid glass, có nút chuyển giao diện sáng/tối và tiếng Việt/English.
 
 ## Cấu trúc
 
 | File | Nội dung |
 | --- | --- |
 | `index.html` | Nội dung trang (tiếng Việt) |
-| `styles.css` | Giao diện đen trắng, hiệu ứng kính mờ |
-| `script.js` | Hiệu ứng cuộn, demo chọn/đổi ca, demo phân quyền nhận xét |
+| `styles.css` | Giao diện sáng/tối, hiệu ứng kính mờ |
+| `i18n.js` | Bản dịch tiếng Anh và các câu do demo tạo ra |
+| `script.js` | Chuyển giao diện và ngôn ngữ, hiệu ứng cuộn, demo chọn/đổi ca, demo phân quyền nhận xét |
 | `favicon.svg` | Icon |
 
 ## Chạy thử trên máy
@@ -28,3 +29,7 @@ npx serve .
 3. Bấm **Deploy**.
 
 Không cần biến môi trường hay cấu hình thêm.
+
+## Sửa nội dung
+
+Chữ tiếng Việt nằm trực tiếp trong `index.html`. Mỗi đoạn có thuộc tính `data-i18n="khóa"`, và bản tiếng Anh của khóa đó nằm trong `i18n.js`. Khi sửa một câu, nhớ sửa cả hai nơi.
