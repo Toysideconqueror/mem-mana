@@ -1,3 +1,47 @@
 .DS_Store
+Thumbs.db
 node_modules/
 .vercel
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+client_secret*.json
+*service-account*.json
+*credentials*.json
+appsettings.*.local.json
+appsettings.Production.json
+
+# DB Dumps & Logs
+*.bak
+*.dump
+*.sqlite
+*.db
+*.log
+logs/
+
+# .NET & IDE
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Next.js & Build Outputs
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Playwright
+playwright-report/
+test-results/

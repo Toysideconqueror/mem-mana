@@ -1,0 +1,55 @@
+#!/usr/bin/env sh
+set -eu
+
+MAX_FILE_BYTES=5242880
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$staged_files" ]; then
+  exit 0
+fi
+
+fail=0
+
+printf '%s\n' "$staged_files" | while IFS= read -r file; do
+  [ -z "$file" ] && continue
+
+  base=$(basename "$file")
+
+  # Block secret and dump file patterns (allow *.example)
+  case "$base" in
+    *.example)
+      ;;
+    .env|.env.*|*.pem|*.key|*.pfx|*.p12|*.bak|*.dump|client_secret*.json|*service-account*.json|*credentials*.json|appsettings.Production.json|appsettings.*.local.json)
+      echo "[pre-commit] BLOCKED secret/sensitive file: $file" >&2
+      exit 1
+      ;;
+  esac
+
+  # Block build outputs, dependencies, and test report artifacts
+  if printf '%s\n' "$file" | grep -Eq '(^|/)(bin|obj|node_modules|\.next|out|dist|coverage|playwright-report|test-results)/'; then
+    echo "[pre-commit] BLOCKED build/dependency/artifact path: $file" >&2
+    exit 1
+  fi
+
+  # Block oversized files (> 5 MB)
+  size=$(git cat-file -s ":$file" 2>/dev/null || echo 0)
+  if [ "$size" -gt "$MAX_FILE_BYTES" ]; then
+    echo "[pre-commit] BLOCKED oversized file ($size bytes > $MAX_FILE_BYTES bytes): $file" >&2
+    exit 1
+  fi
+
+  # Scan staged added lines (skip *.example) for high-confidence secret patterns
+  case "$base" in
+    *.example)
+      ;;
+    *)
+      if git diff --cached -- "$file" | grep -E '^\+' | grep -Ev '^\+\+\+' | grep -Eq -e '-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}'; then
+        echo "[pre-commit] BLOCKED potential secret/key token detected in: $file" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+git config core.hooksPath .githooks >/dev/null 2>&1 || true
+exit 0

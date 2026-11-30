@@ -1,0 +1,51 @@
+#!/usr/bin/env sh
+set -eu
+
+ZERO_OID="0000000000000000000000000000000000000000"
+EMPTY_TREE="4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+  [ -z "${local_ref:-}" ] && continue
+
+  # Block deleting main or master
+  if [ "$local_oid" = "$ZERO_OID" ]; then
+    case "$remote_ref" in
+      refs/heads/main|refs/heads/master)
+        echo "[pre-push] BLOCKED deleting protected branch: $remote_ref" >&2
+        exit 1
+        ;;
+    esac
+    continue
+  fi
+
+  # Block non-fast-forward / force push on main or master
+  if [ "$remote_oid" != "$ZERO_OID" ]; then
+    case "$remote_ref" in
+      refs/heads/main|refs/heads/master)
+        if ! git merge-base --is-ancestor "$remote_oid" "$local_oid"; then
+          echo "[pre-push] BLOCKED non-fast-forward (force) push to $remote_ref" >&2
+          exit 1
+        fi
+        ;;
+    esac
+    range="$remote_oid..$local_oid"
+  else
+    range="$EMPTY_TREE..$local_oid"
+  fi
+
+  # Scan file names introduced in the push range for forbidden secret files
+  git diff --name-only "$range" | while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    base=$(basename "$file")
+    case "$base" in
+      *.example)
+        ;;
+      .env|.env.*|*.pem|*.key|*.pfx|*.p12|client_secret*.json|*service-account*.json|*credentials*.json|appsettings.Production.json|appsettings.*.local.json)
+        echo "[pre-push] BLOCKED secret/sensitive file in push range: $file" >&2
+        exit 1
+        ;;
+    esac
+  done
+done
+
+exit 0
