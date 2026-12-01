@@ -1,4 +1,9 @@
-﻿namespace ClubRecruitment.Application.DTOs.AccessControl;
+using System.ComponentModel.DataAnnotations;
+using ClubRecruitment.Domain.Enums;
 
-// Request DTOs for AccessControl module.
+namespace ClubRecruitment.Application.DTOs.AccessControl;
 
+public sealed record GrantClubPermissionRequest(
+    [Required] Guid ClubId,
+    [Required][EmailAddress][MaxLength(256)] string Email,
+    [Required] ClubRole Role);

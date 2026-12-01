@@ -1,4 +1,6 @@
-﻿namespace ClubRecruitment.Application.DTOs.Auth;
+using System.ComponentModel.DataAnnotations;
 
-// Request DTOs for Auth module.
+namespace ClubRecruitment.Application.DTOs.Auth;
 
+public sealed record GoogleLoginRequest(
+    [Required] string IdToken);

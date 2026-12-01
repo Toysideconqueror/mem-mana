@@ -1,16 +1,43 @@
 using ClubRecruitment.Application.Common.Exceptions;
+using ClubRecruitment.Application.Common.Utilities;
 
 namespace ClubRecruitment.UnitTests;
 
-public class SmokeTests
+public class FoundationTests
 {
     [Fact]
-    public void AppExceptions_HaveExpectedStatusCodes()
+    public void AppExceptions_ExposeStableErrorCodesAndStatusCodes()
     {
-        Assert.Equal(400, new BadRequestException("bad").StatusCode);
-        Assert.Equal(401, new UnauthorizedException("unauth").StatusCode);
-        Assert.Equal(403, new ForbiddenException("forbidden").StatusCode);
-        Assert.Equal(404, new NotFoundException("missing").StatusCode);
-        Assert.Equal(409, new ConflictException("conflict").StatusCode);
+        var bad = new BadRequestException("Invalid input", "INVALID_INPUT");
+        var unauth = new UnauthorizedException("Not logged in");
+        var forbidden = new ForbiddenException("Access denied");
+        var missing = new NotFoundException("Club not found", "CLUB_NOT_FOUND");
+        var conflict = new ConflictException("Duplicate student code", "DUPLICATE_STUDENT_CODE");
+
+        Assert.Equal(400, bad.StatusCode);
+        Assert.Equal("INVALID_INPUT", bad.ErrorCode);
+
+        Assert.Equal(401, unauth.StatusCode);
+        Assert.Equal("UNAUTHORIZED", unauth.ErrorCode);
+
+        Assert.Equal(403, forbidden.StatusCode);
+        Assert.Equal("FORBIDDEN", forbidden.ErrorCode);
+
+        Assert.Equal(404, missing.StatusCode);
+        Assert.Equal("CLUB_NOT_FOUND", missing.ErrorCode);
+
+        Assert.Equal(409, conflict.StatusCode);
+        Assert.Equal("DUPLICATE_STUDENT_CODE", conflict.ErrorCode);
+    }
+
+    [Fact]
+    public void TimeZoneHelper_ConvertsUtcToConfiguredTimeZone()
+    {
+        var utc = new DateTime(2026, 9, 1, 2, 30, 0, DateTimeKind.Utc);
+        var vnOffset = TimeZoneHelper.ToConfiguredOffset(utc, "Asia/Ho_Chi_Minh");
+
+        Assert.Equal(TimeSpan.FromHours(7), vnOffset.Offset);
+        Assert.Equal(9, vnOffset.Hour);
+        Assert.Equal(30, vnOffset.Minute);
     }
 }

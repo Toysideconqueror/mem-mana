@@ -1,4 +1,8 @@
-﻿namespace ClubRecruitment.Application.DTOs.InterviewerAssignments;
+using System.ComponentModel.DataAnnotations;
 
-// Request DTOs for InterviewerAssignments module.
+namespace ClubRecruitment.Application.DTOs.InterviewerAssignments;
 
+public sealed record CreateInterviewerAssignmentRequest(
+    [Required] Guid SlotId,
+    [Required] Guid InterviewerUserId,
+    Guid? ApplicationId = null);
