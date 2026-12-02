@@ -1,4 +1,4 @@
 ﻿namespace ClubRecruitment.Application.DTOs.InterviewerAssignments;
 
-// Request DTOs for InterviewerAssignments module.
-
+public sealed record AssignInterviewerRequest(
+    Guid InterviewerId);

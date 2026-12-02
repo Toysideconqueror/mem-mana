@@ -1,4 +1,7 @@
-﻿namespace ClubRecruitment.Application.DTOs.AccessControl;
+﻿using ClubRecruitment.Domain.Enums;
 
-// Request DTOs for AccessControl module.
+namespace ClubRecruitment.Application.DTOs.AccessControl;
 
+public sealed record AssignUserRoleRequest(
+    UserRole Role,
+    Guid? ClubId);

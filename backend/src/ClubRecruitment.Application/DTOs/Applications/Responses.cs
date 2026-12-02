@@ -1,4 +1,18 @@
-﻿namespace ClubRecruitment.Application.DTOs.Applications;
+﻿using ClubRecruitment.Domain.Enums;
 
-// Response DTOs for Applications module.
+namespace ClubRecruitment.Application.DTOs.Applications;
 
+public sealed record ApplicationDto(
+    Guid Id,
+    Guid CampaignId,
+    string CampaignTitle,
+    Guid ClubId,
+    string ClubName,
+    Guid ApplicantId,
+    string ApplicantName,
+    string ApplicantEmail,
+    string? StudentCode,
+    string Motivation,
+    string? PortfolioUrl,
+    ApplicationStatus Status,
+    DateTime CreatedAtUtc);

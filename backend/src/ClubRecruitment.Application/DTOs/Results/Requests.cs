@@ -1,4 +1,7 @@
 ﻿namespace ClubRecruitment.Application.DTOs.Results;
 
-// Request DTOs for Results module.
+public sealed record Round1DecisionRequest(
+    bool Passed);
 
+public sealed record FinalDecisionRequest(
+    bool Accepted);

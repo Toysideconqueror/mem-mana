@@ -1,4 +1,9 @@
 ﻿namespace ClubRecruitment.Application.DTOs.Clubs;
 
-// Response DTOs for Clubs module.
-
+public sealed record ClubDto(
+    Guid Id,
+    string Name,
+    string Slug,
+    string Description,
+    bool IsActive,
+    DateTime CreatedAtUtc);

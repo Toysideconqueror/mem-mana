@@ -1,4 +1,8 @@
 ﻿namespace ClubRecruitment.Application.DTOs.Bookings;
 
-// Request DTOs for Bookings module.
+public sealed record CreateBookingRequest(
+    Guid ApplicationId,
+    Guid InterviewSlotId);
 
+public sealed record RescheduleBookingRequest(
+    Guid NewInterviewSlotId);

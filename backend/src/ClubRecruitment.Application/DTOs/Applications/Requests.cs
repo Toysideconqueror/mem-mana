@@ -1,4 +1,9 @@
 ﻿namespace ClubRecruitment.Application.DTOs.Applications;
 
-// Request DTOs for Applications module.
+public sealed record CreateApplicationRequest(
+    Guid CampaignId,
+    string Motivation,
+    string? PortfolioUrl);
 
+public sealed record Round1EligibilityRequest(
+    bool Approve);

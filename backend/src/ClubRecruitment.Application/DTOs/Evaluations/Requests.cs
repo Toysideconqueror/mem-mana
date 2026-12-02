@@ -1,4 +1,12 @@
-﻿namespace ClubRecruitment.Application.DTOs.Evaluations;
+﻿using ClubRecruitment.Domain.Enums;
 
-// Request DTOs for Evaluations module.
+namespace ClubRecruitment.Application.DTOs.Evaluations;
 
+public sealed record SubmitEvaluationRequest(
+    Guid ApplicationId,
+    Guid InterviewSlotId,
+    decimal CommunicationScore,
+    decimal TechnicalScore,
+    decimal CultureFitScore,
+    EvaluationRecommendation Recommendation,
+    string InternalNotes);
