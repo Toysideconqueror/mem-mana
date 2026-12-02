@@ -34,7 +34,10 @@ dotnet test backend/tests/ClubRecruitment.UnitTests/ClubRecruitment.UnitTests.cs
 dotnet test backend/tests/ClubRecruitment.UnitTests/ClubRecruitment.UnitTests.csproj --no-restore
 # Observed: Passed! - Failed: 0, Passed: 11, Skipped: 0, Total: 11 (0 Warnings, 0 Errors)
 ```
-Note: Inside the sandboxed agent terminal, NuGet HTTPS restore to `api.nuget.org` failed SSL chain validation against the local proxy cert (`NU1301 PartialChain`), so `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.4`), `Microsoft.AspNetCore.Authentication.JwtBearer` (`10.0.14`), and `Microsoft.AspNetCore.OpenApi` (`10.0.14`) require a normal non-sandboxed `dotnet restore backend/ClubRecruitment.sln` + `dotnet ef migrations add InitialCreate` on the developer host or GitHub Actions CI.
+# Full 6-project solution build & test verified after adding Npgsql to Infrastructure (for generated InitialCreate migration) and aligning EF Core 10.0.15
+dotnet build backend/ClubRecruitment.sln --no-restore
+dotnet test backend/ClubRecruitment.sln --no-build
+# Observed: Build succeeded (0 Warnings, 0 Errors); UnitTests 11/11 Passed, IntegrationTests 1/1 Passed.
 
 ## 5. Human Review & Manual Corrections
 - Leader (M1) to run `dotnet restore backend/ClubRecruitment.sln && dotnet build backend/ClubRecruitment.sln && dotnet test backend/tests/ClubRecruitment.UnitTests/ClubRecruitment.UnitTests.csproj` in a standard terminal, optionally generate `InitialCreate` EF migration, push `chore/phase0-backbone`, and configure GitHub Branch Protection (`>= 1` approval on `main`).
