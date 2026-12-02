@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Domain.Enums;
+using ClubRecruitment.Domain.Enums;
 
 namespace ClubRecruitment.Application.DTOs.Applications;
 

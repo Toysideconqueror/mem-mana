@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.Results;
+namespace ClubRecruitment.Application.DTOs.Results;
 
 public sealed record Round1DecisionRequest(
     bool Passed);

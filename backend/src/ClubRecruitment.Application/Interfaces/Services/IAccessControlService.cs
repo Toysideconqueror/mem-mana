@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.DTOs.AccessControl;
+using ClubRecruitment.Application.DTOs.AccessControl;
 
 namespace ClubRecruitment.Application.Interfaces.Services;
 

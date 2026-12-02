@@ -1,11 +1,12 @@
 using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using System.Text;
 using ClubRecruitment.Domain.Entities.Identity;
 using ClubRecruitment.Domain.Enums;
 using ClubRecruitment.Infrastructure.Auth;
 using ClubRecruitment.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 namespace ClubRecruitment.UnitTests;
 
@@ -49,7 +50,7 @@ public sealed class BackboneContractTests
     }
 
     [Fact]
-    public void JwtTokenGenerator_IssuesValidTokenWithRoleAndClubClaims()
+    public void JwtTokenGenerator_IssuesValidSignedTokenWithSingleRoleAndClubClaims()
     {
         var options = new JwtOptions
         {
@@ -71,11 +72,45 @@ public sealed class BackboneContractTests
         };
 
         var token = generator.GenerateToken(user);
-        var parsed = new JwtSecurityTokenHandler().ReadJwtToken(token);
 
-        Assert.Equal(user.Id.ToString(), parsed.Claims.First(c => c.Type == JwtRegisteredClaimNames.Sub).Value);
-        Assert.Equal("ClubManager", parsed.Claims.First(c => c.Type == ClaimTypes.Role || c.Type == "role").Value);
-        Assert.Equal(clubId.ToString(), parsed.Claims.First(c => c.Type == "club_id").Value);
+        var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+        var principal = handler.ValidateToken(token, new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = options.Issuer,
+            ValidAudience = options.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Key)),
+            RoleClaimType = "role",
+            NameClaimType = JwtRegisteredClaimNames.Sub
+        }, out _);
+
+        var roleClaims = principal.FindAll("role").Select(c => c.Value).ToList();
+        Assert.Single(roleClaims);
+        Assert.Equal("ClubManager", roleClaims[0]);
+        Assert.True(principal.IsInRole("ClubManager"));
+        Assert.Equal(user.Id.ToString(), principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
+        Assert.Equal(clubId.ToString(), principal.FindFirst("club_id")?.Value);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("too-short-key")]
+    public void JwtOptions_ResolveKey_ThrowsInProductionWhenMissingOrTooShort(string? rawKey)
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            JwtOptions.ResolveKey(rawKey, fallbackEnvKey: null, isDevelopment: false));
+    }
+
+    [Fact]
+    public void JwtOptions_ResolveKey_AllowsDevFallbackOnlyInDevelopment()
+    {
+        var resolved = JwtOptions.ResolveKey("", fallbackEnvKey: null, isDevelopment: true);
+        Assert.True(Encoding.UTF8.GetByteCount(resolved) >= 32);
     }
 
     [Fact]

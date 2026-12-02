@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.Bookings;
+namespace ClubRecruitment.Application.DTOs.Bookings;
 
 public sealed record CreateBookingRequest(
     Guid ApplicationId,

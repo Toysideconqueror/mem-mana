@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.Auth;
+namespace ClubRecruitment.Application.DTOs.Auth;
 
 public sealed record RegisterRequest(
     string Email,

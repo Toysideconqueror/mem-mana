@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.InterviewerAssignments;
+namespace ClubRecruitment.Application.DTOs.InterviewerAssignments;
 
 public sealed record AssignInterviewerRequest(
     Guid InterviewerId);

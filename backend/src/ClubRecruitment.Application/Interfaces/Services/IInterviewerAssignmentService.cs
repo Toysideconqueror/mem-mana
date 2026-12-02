@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.DTOs.InterviewerAssignments;
+using ClubRecruitment.Application.DTOs.InterviewerAssignments;
 
 namespace ClubRecruitment.Application.Interfaces.Services;
 

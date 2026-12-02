@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.InterviewSlots;
+namespace ClubRecruitment.Application.DTOs.InterviewSlots;
 
 public sealed record InterviewerBriefDto(
     Guid Id,

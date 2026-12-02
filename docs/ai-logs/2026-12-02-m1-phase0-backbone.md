@@ -14,8 +14,9 @@ Designed the 4-member (< 1 day) ClubPass architecture spec and implementation pl
 ## 2. Key Architecture & Business Decisions (Rulings)
 - **Ruling 1 (`backend/global.json`):** Lowered pinned SDK floor from `10.0.403` to `10.0.100` with `rollForward: latestFeature` because local machine had `10.0.401` and failed SDK resolution inside `backend/`. Cost if wrong: none — any `.NET 10` SDK rolls forward safely.
 - **Ruling 2 (`Pbkdf2PasswordHasher`):** Implemented `IPasswordHasher` using .NET 10 built-in `Rfc2898DeriveBytes.Pbkdf2` (SHA-256, 100k iterations, constant-time compare) instead of adding an external NuGet dependency, enabling zero-dependency offline unit tests.
-- **Ruling 3 (Auto-migrate fallback in `Program.cs`):** When `Database:AutoMigrate == true`, calls `MigrateAsync()` if EF migrations exist and falls back to `EnsureCreatedAsync()` if migrations have not yet been generated, then runs idempotent `DbSeeder.SeedAsync`. Ensures zero-friction boot on fresh local/Neon databases while still supporting full EF migrations.
-- **Ruling 4 (Enum JSON serialization):** Added `JsonStringEnumConverter` globally in `Program.cs` so all 4 roles and 8 application statuses serialize as exact strings matching the frontend TypeScript contracts.
+- **Ruling 3 (Auto-migrate strictness in `Program.cs`):** Removed unsafe `EnsureCreatedAsync()` fallback after final review so `Database:AutoMigrate=true` runs strictly `MigrateAsync()` + `DbSeeder.SeedAsync()` (preventing `__EFMigrationsHistory` mismatch); set `Database:AutoMigrate=false` by default in `appsettings.Development.json` so `WebApplicationFactory` tests stay decoupled from live Postgres.
+- **Ruling 4 (Enum JSON serialization & RFC 7519 HS256 JWT):** Added `JsonStringEnumConverter` globally in `Program.cs`, moved `Npgsql.EntityFrameworkCore.PostgreSQL` to `API.csproj` so `Infrastructure` stays provider-agnostic, implemented zero-dependency RFC 7519 HS256 signing in `JwtTokenGenerator` (eliminating `IdentityModel` 7.x/8.x split and emitting a single `"role"` claim), and enforced fail-fast `JwtOptions.ResolveKey` (`>= 32` UTF-8 bytes) outside Development.
+- **Ruling 5 (CI & POSIX hooks hardening):** Added `version: 9.15.0` to `pnpm/action-setup@v4`, enforced `--diff-filter=AM` and aligned job name `ai-log-check` in `.github/workflows/ci.yml`, added `.gitattributes` enforcing `eol=lf` on `.githooks/*`, and fixed `backend/.env.example` `Jwt__Key`.
 
 ## 3. Files Created / Modified
 - Governance & Plans: `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/clubpass.mdc`, `.github/copilot-instructions.md`, `.github/pull_request_template.md`, `.github/workflows/ci.yml`, `.githooks/pre-commit`, `docs/ai-logs/{README,TEMPLATE}.md`, `docs/superpowers/specs/2026-12-02-clubpass-architecture-spec.md`, `docs/superpowers/plans/2026-12-02-clubpass-4member-2round-deploy.md`
@@ -29,9 +30,9 @@ Designed the 4-member (< 1 day) ClubPass architecture spec and implementation pl
 # RED phase verified first (CS0234 missing Domain/Auth types)
 dotnet test backend/tests/ClubRecruitment.UnitTests/ClubRecruitment.UnitTests.csproj --no-restore --filter BackboneContractTests
 
-# GREEN phase verified after Domain, AppDbContext, DbSeeder, Auth infra & all 10 frozen contracts
+# GREEN phase verified after Domain, AppDbContext, DbSeeder, Auth infra, all 10 frozen contracts & independent review fixes
 dotnet test backend/tests/ClubRecruitment.UnitTests/ClubRecruitment.UnitTests.csproj --no-restore
-# Observed: Passed! - Failed: 0, Passed: 6, Skipped: 0, Total: 6 (0 Warnings, 0 Errors)
+# Observed: Passed! - Failed: 0, Passed: 11, Skipped: 0, Total: 11 (0 Warnings, 0 Errors)
 ```
 Note: Inside the sandboxed agent terminal, NuGet HTTPS restore to `api.nuget.org` failed SSL chain validation against the local proxy cert (`NU1301 PartialChain`), so `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.4`), `Microsoft.AspNetCore.Authentication.JwtBearer` (`10.0.14`), and `Microsoft.AspNetCore.OpenApi` (`10.0.14`) require a normal non-sandboxed `dotnet restore backend/ClubRecruitment.sln` + `dotnet ef migrations add InitialCreate` on the developer host or GitHub Actions CI.
 

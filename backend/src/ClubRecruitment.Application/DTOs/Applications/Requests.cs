@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.Applications;
+namespace ClubRecruitment.Application.DTOs.Applications;
 
 public sealed record CreateApplicationRequest(
     Guid CampaignId,

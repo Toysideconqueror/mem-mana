@@ -1,7 +1,8 @@
+using ClubRecruitment.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace ClubRecruitment.Infrastructure.Persistence;
+namespace ClubRecruitment.API.Configuration;
 
 public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {

@@ -1,4 +1,4 @@
-﻿namespace ClubRecruitment.Application.DTOs.Clubs;
+namespace ClubRecruitment.Application.DTOs.Clubs;
 
 public sealed record ClubDto(
     Guid Id,

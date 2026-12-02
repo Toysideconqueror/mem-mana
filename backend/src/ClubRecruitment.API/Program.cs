@@ -1,10 +1,8 @@
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using ClubRecruitment.API.Configuration;
 using ClubRecruitment.API.Middleware;
 using ClubRecruitment.Application.Common.Interfaces;
-using ClubRecruitment.Infrastructure.Auth;
 using ClubRecruitment.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -20,44 +18,48 @@ builder.Services
     });
 
 builder.Services.AddOpenApi();
-builder.Services.AddClubRecruitmentServices(builder.Configuration);
-
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? builder.Configuration["JWT_SECRET"]
-    ?? "dev-only-clubpass-jwt-signing-key-change-in-production-32chars";
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "ClubPass";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "ClubPass";
+var jwtOptions = builder.Services.AddClubRecruitmentServices(builder.Configuration, builder.Environment);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-            RoleClaimType = ClaimTypes.Role
+            ValidIssuer = jwtOptions.Issuer,
+            ValidAudience = jwtOptions.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            RoleClaimType = "role",
+            NameClaimType = "sub"
         };
     });
 
 builder.Services.AddAuthorization();
 
-var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "http://localhost:3000")
-    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var rawOrigins = builder.Configuration["Cors:AllowedOrigins"];
+var allowedOrigins = (string.IsNullOrWhiteSpace(rawOrigins) ? "http://localhost:3000" : rawOrigins)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(origin => origin.TrimEnd('/'))
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray();
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ClubPassCors", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials();
+        if (allowedOrigins.Contains("*"))
+        {
+            policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+        }
     });
 });
 
@@ -89,16 +91,7 @@ if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
-    var hasMigrations = db.Database.GetMigrations().Any();
-    if (hasMigrations)
-    {
-        await db.Database.MigrateAsync();
-    }
-    else
-    {
-        await db.Database.EnsureCreatedAsync();
-    }
-
+    await db.Database.MigrateAsync();
     await DbSeeder.SeedAsync(db, hasher);
 }
 

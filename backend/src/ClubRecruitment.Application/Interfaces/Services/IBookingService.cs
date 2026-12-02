@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.DTOs.Bookings;
+using ClubRecruitment.Application.DTOs.Bookings;
 
 namespace ClubRecruitment.Application.Interfaces.Services;
 

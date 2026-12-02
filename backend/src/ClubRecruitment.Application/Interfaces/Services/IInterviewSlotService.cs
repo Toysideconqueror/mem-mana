@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.DTOs.InterviewSlots;
+using ClubRecruitment.Application.DTOs.InterviewSlots;
 
 namespace ClubRecruitment.Application.Interfaces.Services;
 

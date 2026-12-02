@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using ClubRecruitment.Application.Common.Exceptions;
 using ClubRecruitment.Application.Common.Interfaces;
@@ -16,7 +15,7 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
     {
         get
         {
-            var raw = Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub)
+            var raw = Principal?.FindFirstValue("sub")
                 ?? Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!Guid.TryParse(raw, out var id))
             {
@@ -31,9 +30,9 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
     {
         get
         {
-            var raw = Principal?.FindFirstValue(ClaimTypes.Role)
-                ?? Principal?.FindFirstValue("role");
-            if (!Enum.TryParse<UserRole>(raw, ignoreCase: true, out var role))
+            var raw = Principal?.FindFirstValue("role")
+                ?? Principal?.FindFirstValue(ClaimTypes.Role);
+            if (!Enum.TryParse<UserRole>(raw, ignoreCase: true, out var role) || !Enum.IsDefined(role))
             {
                 throw new UnauthorizedException("User role claim is missing or invalid.");
             }

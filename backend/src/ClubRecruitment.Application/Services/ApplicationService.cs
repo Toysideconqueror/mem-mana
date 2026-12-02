@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.Common.Interfaces;
+using ClubRecruitment.Application.Common.Interfaces;
 using ClubRecruitment.Application.DTOs.Applications;
 using ClubRecruitment.Application.Interfaces.Services;
 

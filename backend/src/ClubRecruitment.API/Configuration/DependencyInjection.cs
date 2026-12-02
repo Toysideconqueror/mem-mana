@@ -10,9 +10,10 @@ namespace ClubRecruitment.API.Configuration;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddClubRecruitmentServices(
+    public static JwtOptions AddClubRecruitmentServices(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required.");
@@ -25,11 +26,10 @@ public static class DependencyInjection
 
         var jwtOptions = new JwtOptions();
         configuration.GetSection(JwtOptions.SectionName).Bind(jwtOptions);
-        if (string.IsNullOrWhiteSpace(jwtOptions.Key))
-        {
-            jwtOptions.Key = configuration["JWT_SECRET"]
-                ?? "dev-only-clubpass-jwt-signing-key-change-in-production-32chars";
-        }
+        jwtOptions.Key = JwtOptions.ResolveKey(
+            jwtOptions.Key,
+            configuration["JWT_SECRET"],
+            environment.IsDevelopment());
 
         services.AddSingleton(jwtOptions);
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
@@ -53,6 +53,6 @@ public static class DependencyInjection
         services.AddScoped<IEvaluationService, EvaluationService>();
         services.AddScoped<IResultService, ResultService>();
 
-        return services;
+        return jwtOptions;
     }
 }

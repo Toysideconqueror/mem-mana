@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.DTOs.Evaluations;
+using ClubRecruitment.Application.DTOs.Evaluations;
 
 namespace ClubRecruitment.Application.Interfaces.Services;
 

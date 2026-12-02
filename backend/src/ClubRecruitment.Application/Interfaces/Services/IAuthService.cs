@@ -1,4 +1,4 @@
-﻿using ClubRecruitment.Application.DTOs.Auth;
+using ClubRecruitment.Application.DTOs.Auth;
 
 namespace ClubRecruitment.Application.Interfaces.Services;
 
