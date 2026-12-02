@@ -1,4 +1,12 @@
-﻿namespace ClubRecruitment.Application.DTOs.Auth;
+namespace ClubRecruitment.Application.DTOs.Auth;
 
-// Request DTOs for Auth module.
+public sealed record RegisterRequest(
+    string Email,
+    string Password,
+    string FullName,
+    string? StudentCode,
+    string? Phone);
 
+public sealed record LoginRequest(
+    string Email,
+    string Password);

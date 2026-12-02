@@ -22,23 +22,53 @@ jobs:
         run: dotnet restore ClubRecruitment.sln
       - name: Build
         run: dotnet build ClubRecruitment.sln --no-restore --configuration Release
-      - name: Test
-        run: dotnet test ClubRecruitment.sln --no-build --configuration Release
+      - name: Test (Unit)
+        run: dotnet test tests/ClubRecruitment.UnitTests/ClubRecruitment.UnitTests.csproj --no-build --configuration Release
 
-  # web:
-  #   name: Frontend (Next.js)
-  #   runs-on: ubuntu-latest
-  #   defaults:
-  #     run:
-  #       working-directory: frontend
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: pnpm/action-setup@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #         cache: pnpm
-  #         cache-dependency-path: frontend/pnpm-lock.yaml
-  #     - run: pnpm install --frozen-lockfile
-  #     - run: pnpm lint
-  #     - run: pnpm build
+  web:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Test
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+
+  ai-log-check:
+    name: ai-log-check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify AI log is added or updated for code/deploy PRs
+        run: |
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          CODE_CHANGED=$(printf '%s\n' "$CHANGED" | grep -E '^(backend|frontend|tests)/|^(render\.yaml|compose\.yaml|\.github/workflows/)' || true)
+          if [ -n "$CODE_CHANGED" ]; then
+            LOG_CHANGED=$(git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD" | grep -E '^docs/ai-logs/.+\.md$' | grep -Ev '^docs/ai-logs/(TEMPLATE|README)\.md$' || true)
+            if [ -z "$LOG_CHANGED" ]; then
+              echo "::error::PR modifies code/tests/deploy config without adding or updating an AI log in docs/ai-logs/YYYY-MM-DD-<member>-<topic>.md (see AGENTS.md)."
+              exit 1
+            fi
+            echo "AI log verified: $LOG_CHANGED"
+          else
+            echo "No code/tests/deploy changes; AI log check skipped."
+          fi

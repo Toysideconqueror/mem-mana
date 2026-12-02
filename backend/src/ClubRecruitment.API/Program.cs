@@ -1,11 +1,67 @@
+using System.Text;
+using System.Text.Json.Serialization;
 using ClubRecruitment.API.Configuration;
 using ClubRecruitment.API.Middleware;
+using ClubRecruitment.Application.Common.Interfaces;
+using ClubRecruitment.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddOpenApi();
-builder.Services.AddClubRecruitmentServices();
+var jwtOptions = builder.Services.AddClubRecruitmentServices(builder.Configuration, builder.Environment);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidAudience = jwtOptions.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            RoleClaimType = "role",
+            NameClaimType = "sub"
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+var rawOrigins = builder.Configuration["Cors:AllowedOrigins"];
+var allowedOrigins = (string.IsNullOrWhiteSpace(rawOrigins) ? "http://localhost:3000" : rawOrigins)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(origin => origin.TrimEnd('/'))
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ClubPassCors", policy =>
+    {
+        if (allowedOrigins.Contains("*"))
+        {
+            policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+        }
+    });
+});
 
 var app = builder.Build();
 
@@ -16,9 +72,29 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseCors("ClubPassCors");
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
+{
+    var dbReachable = await db.Database.CanConnectAsync(ct);
+    return dbReachable
+        ? Results.Ok(new { status = "ok", database = "connected" })
+        : Results.Problem("Database is unreachable.", statusCode: StatusCodes.Status503ServiceUnavailable);
+});
+
+if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+
+    await db.Database.MigrateAsync();
+    await DbSeeder.SeedAsync(db, hasher);
+}
 
 app.Run();
+
+public partial class Program;

@@ -1,4 +1,8 @@
-﻿namespace ClubRecruitment.Application.DTOs.InterviewSlots;
+namespace ClubRecruitment.Application.DTOs.InterviewSlots;
 
-// Request DTOs for InterviewSlots module.
-
+public sealed record CreateInterviewSlotRequest(
+    int RoundNumber,
+    DateTime StartTimeUtc,
+    DateTime EndTimeUtc,
+    string Location,
+    int Capacity);

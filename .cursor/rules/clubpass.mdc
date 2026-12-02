@@ -1,0 +1,12 @@
+---
+description: ClubPass mandatory architecture, lane ownership, TDD, AI logging, and PR governance rules
+alwaysApply: true
+---
+
+Before planning or editing any file in this repository, read and strictly obey `AGENTS.md`, `docs/superpowers/specs/2026-12-02-clubpass-architecture-spec.md`, and `docs/superpowers/plans/2026-12-02-clubpass-4member-2round-deploy.md`.
+
+Key non-negotiables:
+- Respect the 4-member lane ownership boundaries in `AGENTS.md` (M1: FE/Backbone, Duy: Lane A, An: Lane B, Hưng: Lane C + Deploy/E2E).
+- Follow TDD, UTC timestamps, `AppException` error handling, club tenant isolation, and strict privacy for `Evaluation.InternalNotes`.
+- Before finishing any task or commit touching `backend/` or `frontend/`, create/update `docs/ai-logs/YYYY-MM-DD-<member>-<topic>.md` from `docs/ai-logs/TEMPLATE.md`.
+- Never push directly to `main`; every PR requires green CI + at least 1 peer approval.
