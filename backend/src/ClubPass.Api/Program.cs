@@ -166,6 +166,11 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 
 var app = builder.Build();
 
+foreach (var warning in ResendEmailTransport.ConfigurationWarnings(app.Configuration))
+{
+    app.Logger.LogWarning("{EmailConfigurationWarning}", warning);
+}
+
 app.UseResponseCompression();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseStatusCodePages(ErrorHandlingMiddleware.WriteEmptyStatusAsync);

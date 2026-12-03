@@ -45,4 +45,27 @@ public sealed class ResendEmailTransport(HttpClient http, IConfiguration configu
         string.Equals(configuration["Email:Provider"], "Resend", StringComparison.OrdinalIgnoreCase) &&
         configuration["Email:Resend:ApiKey"] is { Length: > 0 } key &&
         !key.StartsWith("REPLACE_", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Email settings that would silently stop real emails, logged as warnings at startup: Email:Provider is
+    /// Resend without a real API key (only the log is used), or Resend is on without Email:FromEmail (every send
+    /// would be stored as FAILED). Empty when emails will go out, or when Resend is not asked for.
+    /// </summary>
+    public static IReadOnlyList<string> ConfigurationWarnings(IConfiguration configuration)
+    {
+        if (!string.Equals(configuration["Email:Provider"], "Resend", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        if (!IsConfigured(configuration))
+        {
+            return ["Email:Provider is Resend but Email:Resend:ApiKey is missing or a placeholder: " +
+                    "emails are only logged, none is sent."];
+        }
+
+        return string.IsNullOrWhiteSpace(configuration["Email:FromEmail"])
+            ? ["Email:Provider is Resend but Email:FromEmail is empty: every email will fail."]
+            : [];
+    }
 }
