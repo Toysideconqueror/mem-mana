@@ -1,0 +1,38 @@
+using System.Text.Json;
+using ClubPass.Api.Features.Campaigns;
+using ClubPass.Api.Features.Clubs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace ClubPass.Api.Infrastructure.Persistence;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Club> Clubs => Set<Club>();
+    public DbSet<RecruitmentCampaign> RecruitmentCampaigns => Set<RecruitmentCampaign>();
+    public DbSet<CampaignRound> CampaignRounds => Set<CampaignRound>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Each feature keeps its own IEntityTypeConfiguration next to its entity, so two people adding
+        // tables never edit the same lines here.
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Enums are stored as the same UPPER_SNAKE text the API returns (SCREENING, CLUB_MANAGER...).
+        foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(type => type.GetProperties()))
+        {
+            var enumType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+            if (enumType.IsEnum)
+            {
+                property.SetValueConverter((ValueConverter)Activator.CreateInstance(
+                    typeof(UpperSnakeEnumConverter<>).MakeGenericType(enumType))!);
+                property.SetMaxLength(32);
+            }
+        }
+    }
+}
+
+public sealed class UpperSnakeEnumConverter<TEnum>() : ValueConverter<TEnum, string>(
+    value => JsonNamingPolicy.SnakeCaseUpper.ConvertName(value.ToString()),
+    text => Enum.Parse<TEnum>(text.Replace("_", string.Empty), ignoreCase: true))
+    where TEnum : struct, Enum;

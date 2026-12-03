@@ -29,5 +29,11 @@ services:
         value: ClubPass
       - key: Cors__AllowedOrigins
         sync: false # https://<your-vercel-app>.vercel.app (comma-separated for several origins)
-      - key: Database__AutoMigrate
-        value: "true"
+      - key: Auth__SystemAdminEmails
+        sync: false # comma-separated Gmail addresses with SYSTEM_ADMIN rights
+      - key: Seed__DemoData
+        value: "false" # set "true" only when demo clubs/campaign are wanted; idempotent, never in migrations
+      - key: Swagger__Enabled
+        value: "true" # Swagger UI at /swagger for API testing (no data, staff APIs still need a JWT)
+      # No Database__AutoMigrate: production migrations are reviewed and applied by hand
+      # (`dotnet ef database update`, see docs/deployment/deploy-runbook.md).
