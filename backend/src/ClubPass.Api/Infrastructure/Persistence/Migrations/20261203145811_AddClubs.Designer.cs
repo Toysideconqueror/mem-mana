@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClubPass.Api.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261203143542_AddClubs")]
+    [Migration("20261203145811_AddClubs")]
     partial class AddClubs
     {
         /// <inheritdoc />
@@ -61,26 +61,6 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Clubs", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("11111111-1111-1111-1111-111111111101"),
-                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Câu lạc bộ truyền thông và sáng tạo nội dung.",
-                            IsActive = true,
-                            Name = "CLB Truyền thông",
-                            Slug = "clb-truyen-thong"
-                        },
-                        new
-                        {
-                            Id = new Guid("11111111-1111-1111-1111-111111111102"),
-                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Câu lạc bộ lập trình và phát triển phần mềm.",
-                            IsActive = true,
-                            Name = "CLB Lập trình",
-                            Slug = "clb-lap-trinh"
-                        });
                 });
 #pragma warning restore 612, 618
         }

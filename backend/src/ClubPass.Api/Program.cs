@@ -135,10 +135,22 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken cancellationToke
     .ExcludeFromDescription();
 
 // Migrations are never applied on startup in production: review them, then run `dotnet ef database update`.
-if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+// Demo data is not in any migration: it is added on startup only when Seed:DemoData is true.
+var autoMigrate = app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Database:AutoMigrate");
+var seedDemoData = app.Configuration.GetValue<bool>("Seed:DemoData");
+if (autoMigrate || seedDemoData)
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (autoMigrate)
+    {
+        await db.Database.MigrateAsync();
+    }
+
+    if (seedDemoData)
+    {
+        await DemoDataSeeder.SeedAsync(db, TimeProvider.System);
+    }
 }
 
 app.Run();

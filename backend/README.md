@@ -18,7 +18,7 @@ ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=clubpass
 Auth__SystemAdminEmails="you@gmail.com" \
   dotnet run --project src/ClubPass.Api   # http://localhost:5000/swagger
 ```
-Development applies migrations on startup. `POST /api/dev/login {"email": "..."}` (Development only) returns a staff JWT; paste it in Swagger's **Authorize**.
+Development applies migrations on startup and adds demo data (2 clubs, 1 open campaign) because `Seed:DemoData` is true there; migrations never contain data. `POST /api/dev/login {"email": "..."}` (Development only) returns a staff JWT; paste it in Swagger's **Authorize**.
 
 ## Tests
 ```bash
