@@ -14,7 +14,7 @@ import path from "node:path";
  */
 
 const ADMIN = process.env.E2E_ADMIN_EMAIL ?? "admin.clubpass@gmail.com";
-const EMAIL_DIR = process.env.E2E_EMAIL_DIR ?? path.resolve(__dirname, "../../../backend/src/ClubPass.Api/dev-emails");
+const EMAIL_DIR = process.env.E2E_EMAIL_DIR ?? path.resolve(__dirname, "../../../backend/src/ClubRecruitment.API/dev-emails");
 const CLUB = "CLB Truyền thông";
 
 const run = Date.now().toString(36);

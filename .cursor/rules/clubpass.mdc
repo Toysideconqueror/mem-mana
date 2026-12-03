@@ -7,7 +7,7 @@ Before planning or editing any file in this repository, read and strictly obey `
 
 Key non-negotiables:
 - Respect the 3-member lane ownership boundaries in `AGENTS.md` (Hưng: BE Core + Deploy; Duy: BE Support; Thiên Ý: Coordinator/Infra/Swagger QA + Next.js 15 Frontend).
-- Backend is a single `.NET 10` project (`backend/src/ClubPass.Api/`, `Controller → Service → DbContext/Infrastructure → PostgreSQL`) with `Features/<Feature>/` folders. Never return EF entities directly.
+- Backend is `.NET 10` Clean Architecture (`backend/src/ClubRecruitment.{Domain,Application,Infrastructure,API}`, see `AGENTS.md`; `Controller → Service → IAppDbContext → PostgreSQL`). Never return EF entities directly.
 - Use `ApiException` (`{ code, message, details }`), UTC storage, live DB permission checks via `ClubAccessService` (`SYSTEM_ADMIN`, `CLUB_MANAGER`, `RECRUITER`, `INTERVIEWER`), no hard deletes (`Remove()`), no hand-editing `AppDbContextModelSnapshot.cs`, row-level locking on slot booking, SHA-256 hashed applicant access tokens (never logged), and strict evaluation privacy (`EvaluationViewPermission`).
 - Before opening a PR touching `backend/`, `frontend/`, `tests/`, `render.yaml`, `compose.yaml`, or `.github/workflows/`, add/update `docs/ai-logs/YYYY-MM-DD-<ten>-<chu-de>.md` from `docs/ai-logs/TEMPLATE.md` and complete all 5 SRS sections in the PR description.
 - Never push directly to `main`; every PR requires green CI + ≥ 1 peer approval (plus live Swagger QA by Thiên Ý for `T4, T5, T8, T9, T14–T18`).

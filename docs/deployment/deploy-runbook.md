@@ -26,11 +26,11 @@ The API never migrates the production database on startup. Review, then apply.
 ```bash
 cd backend
 dotnet tool restore
-# 1. Read every new file in src/ClubPass.Api/Infrastructure/Persistence/Migrations/ (only the task's tables/columns).
+# 1. Read every new file in src/ClubRecruitment.Infrastructure/Persistence/Migrations/ (only the task's tables/columns).
 # 2. Optional: print the SQL that will run.
-dotnet ef migrations script --idempotent --project src/ClubPass.Api
+dotnet ef migrations script --idempotent --project src/ClubRecruitment.Infrastructure --startup-project src/ClubRecruitment.API
 # 3. Apply to Neon (connection string only in this shell, never in a file).
-ConnectionStrings__DefaultConnection="Host=<endpoint>.neon.tech;Database=<db>;Username=<user>;Password=<password>;SSL Mode=Require"   dotnet ef database update --project src/ClubPass.Api
+ConnectionStrings__DefaultConnection="Host=<endpoint>.neon.tech;Database=<db>;Username=<user>;Password=<password>;SSL Mode=Require"   dotnet ef database update --project src/ClubRecruitment.Infrastructure --startup-project src/ClubRecruitment.API
 ```
 Never delete or edit a migration that has run on Neon: change the schema with a new migration.
 
@@ -92,7 +92,7 @@ docker compose up -d postgres                       # POSTGRES_PORT=5433 if 5432
 # API (Development applies migrations on startup)
 ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=clubpass_e2e;Username=postgres;Password=postgres" \
 Database__AutoMigrate=true ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5000 \
-  dotnet run --project backend/src/ClubPass.Api --no-launch-profile
+  dotnet run --project backend/src/ClubRecruitment.API --no-launch-profile
 # Web
 NEXT_PUBLIC_API_URL=http://localhost:5000 pnpm --dir frontend dev
 # Test

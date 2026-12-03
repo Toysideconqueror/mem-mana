@@ -47,4 +47,4 @@ playwright-report/
 test-results/
 
 # Local copies of emails written by the API in Development (contain access links)
-backend/src/ClubPass.Api/dev-emails/
+backend/src/ClubRecruitment.API/dev-emails/

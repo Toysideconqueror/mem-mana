@@ -59,9 +59,9 @@ Backend hoàn tất (M3)	Hưng + Duy	H13.0	Thiên Ý (FE)	Giữ T19 bản gọn;
 Cấu trúc mã nguồn & Quy ước code
 Repository: Dùng lại mem-mana để giữ sẵn kết nối Vercel/Render. Gắn tag v1-demo cho main hiện tại trước khi PR P0 thay backend/ cũ bằng kiến trúc mới; thay frontend/ khi Thiên Ý bắt đầu Giai đoạn B.
 
-Kiến trúc Backend: Một project duy nhất backend/src/ClubPass.Api/, tuân thủ đúng luồng Controller → Service → DbContext/Infrastructure → PostgreSQL. Không chia nhiều tầng Clean Architecture, không tạo Handler/Result/Validator riêng lẻ, không tạo file rỗng hay interface placeholder.
+Kiến trúc Backend: Clean Architecture 4 project backend/src/ClubRecruitment.{Domain,Application,Infrastructure,API} (solution backend/ClubRecruitment.sln), luồng Controller → Service → IAppDbContext → PostgreSQL. Domain chỉ có entity/enum; Application chứa Service, DTO và interface (không phụ thuộc Npgsql/ASP.NET Core); Infrastructure cài đặt AppDbContext, migration, JWT, Google, email; API chứa controller và middleware. Không tạo Handler/Result/Validator riêng lẻ, không tạo file rỗng hay interface placeholder.
 
-Chia thư mục theo Feature: Features/<Feature>/ gồm <Feature>Controller.cs, <Feature>Service.cs, Entity + IEntityTypeConfiguration, và đúng 2 file DTO là Requests.cs và Responses.cs. AppDbContext dùng ApplyConfigurationsFromAssembly để tránh conflict khi 2 người thêm bảng. Common/ (lỗi chuẩn, timezone, ClubAccessService) và Infrastructure/ (Email, Google) do Hưng khởi tạo ở P0.
+Chia thư mục theo Feature trong từng tầng: Domain/Entities/<Feature>/, Application/DTOs/<Feature>/ (đúng 2 file Requests.cs và Responses.cs), Application/Services/<Feature>Service.cs, API/Controllers/<Feature>Controller.cs, Infrastructure/Persistence/Configurations/<Entity>Configuration.cs. AppDbContext dùng ApplyConfigurationsFromAssembly để tránh conflict khi 2 người thêm bảng.
 
 Không trả EF Entity trực tiếp ra API: Mọi endpoint đều map qua DTO trong Responses.cs.
 

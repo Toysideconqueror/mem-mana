@@ -35,7 +35,7 @@
 ## Checklist (Bắt buộc trước khi Merge)
 - [ ] Thay đổi đúng phạm vi task & cập nhật Mục 5 hợp đồng API (nếu có đổi route/status/field)
 - [ ] Không trả EF Entity trực tiếp, lỗi trả chuẩn `{ code, message, details }`, lưu thời gian UTC
-- [ ] Build & test local PASS (`dotnet test backend/ClubPass.sln` hoặc `pnpm --dir frontend lint && pnpm --dir frontend test && pnpm --dir frontend build`)
+- [ ] Build & test local PASS (`dotnet test backend/ClubRecruitment.sln` hoặc `pnpm --dir frontend lint && pnpm --dir frontend test && pnpm --dir frontend build`)
 - [ ] Đã thêm/cập nhật AI log trong `docs/ai-logs/` (nếu chạm `backend/`, `frontend/`, `tests/`, `render.yaml`, `compose.yaml`, `.github/workflows/`)
 - [ ] Không commit secret, `.env`, API key hay build artifacts (`.githooks` đang bật)
 - [ ] Đã có ≥ 1 peer approval (và đã qua **Swagger QA trực tiếp của Thiên Ý** nếu thuộc `T4, T5, T8, T9, T14–T18`)

@@ -6,12 +6,14 @@
 
 - **Product:** ClubPass — 2-Round Club Recruitment Interview Platform (`PostgreSQL 16` + `.NET 10` API + `Next.js 15` TypeScript Frontend).
 - **Canonical 3-Member SRS Plan:** [docs/requirements/ke-hoach-nhom-chot.md](docs/requirements/ke-hoach-nhom-chot.md)
-- **Backend Architecture (`backend/src/ClubPass.Api/`):**
-  - **Single ASP.NET Core project** following `Controller → Service → DbContext/Infrastructure → PostgreSQL`.
-  - **Do NOT** split into multi-layer Clean Architecture projects, and **do NOT** create separate Handler/Result/Validator wrappers, empty files, or placeholder interfaces.
-  - **Feature folders:** `Features/<Feature>/` contains `<Feature>Controller.cs`, `<Feature>Service.cs`, Entity + `IEntityTypeConfiguration`, and exactly 2 DTO files: `Requests.cs` and `Responses.cs`.
+- **Backend Architecture (`backend/src/ClubRecruitment.*`, solution `backend/ClubRecruitment.sln`) — Clean Architecture, 4 projects:**
+  - `ClubRecruitment.Domain/Entities/<Feature>/` — entities + enums only (no EF Core, no ASP.NET Core).
+  - `ClubRecruitment.Application/` — use cases: `Services/<Feature>Service.cs`, `DTOs/<Feature>/Requests.cs` + `Responses.cs`, `Common/` (`ApiException`, `AppTime`, email normalization) and `Common/Interfaces/` (`IAppDbContext`, `ICurrentUser`, `IDatabaseErrors`, `IEmailSender`/`IEmailTransport`, `IJwtTokenService`, `IGoogleTokenVerifier`, `IEmailContentProtector`). Provider-neutral: no Npgsql, no ASP.NET Core.
+  - `ClubRecruitment.Infrastructure/` — `Persistence/` (`AppDbContext : IAppDbContext`, `Configurations/<Entity>Configuration.cs`, `Migrations/`, `DatabaseErrors`, demo seeder), `Auth/` (JWT), `Google/`, `Email/` (Resend/logging transports, content protector).
+  - `ClubRecruitment.API/` — `Controllers/`, `Middleware/` (error format), `Auth/HttpCurrentUser`, `Program.cs` (`AddApplication()` + `AddInfrastructure()`).
+  - Dependency rule: `API → Application ← Infrastructure`, everything `→ Domain`. Flow: `Controller → Service → IAppDbContext (AppDbContext) → PostgreSQL`.
+  - **Do NOT** add Handler/Result/Validator wrappers, empty files, or placeholder interfaces; add an interface only when Application needs something Infrastructure implements.
   - `AppDbContext` uses `ApplyConfigurationsFromAssembly` to prevent merge conflicts when adding tables.
-  - `Common/` (error format, UTC time helpers, `ClubAccessService`, email normalization) and `Infrastructure/` (Persistence, Auth/JWT, Email) are initialized in P0.
   - **Never return EF Core entities directly from API endpoints** — always map to DTOs in `Responses.cs`.
 - **4 Staff Roles (`UPPER_SNAKE_CASE` in JSON):** `SYSTEM_ADMIN`, `CLUB_MANAGER`, `RECRUITER`, `INTERVIEWER`.
   - Applicants do not have staff accounts; they interact via `/api/public/*` and access-token lookup (`X-Access-Token`).
@@ -67,7 +69,7 @@
 9. **TDD, Secrets & Git Safety:**
    - Run `git config core.hooksPath .githooks` after cloning. Never commit secrets, `.env`, API keys, or `bin/`/`obj/`/`node_modules/`. Never use `--no-verify`.
    - Verify before committing:
-     - Backend: `dotnet build backend/ClubPass.sln --configuration Release`, `dotnet ef migrations has-pending-model-changes --project backend/src/ClubPass.Api --no-build --configuration Release`, and `dotnet test backend/ClubPass.sln` (with PostgreSQL 16).
+     - Backend: `dotnet build backend/ClubRecruitment.sln --configuration Release`, `dotnet ef migrations has-pending-model-changes --project backend/src/ClubRecruitment.Infrastructure --startup-project backend/src/ClubRecruitment.API --no-build --configuration Release`, and `dotnet test backend/ClubRecruitment.sln` (with PostgreSQL 16).
      - Frontend: `pnpm --dir frontend lint && pnpm --dir frontend test && pnpm --dir frontend build`.
 
 ## 4. Git Branching, PR Workflow & Swagger QA Gate
