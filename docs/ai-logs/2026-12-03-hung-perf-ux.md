@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng (M4)
-- **Branch / PR:** `feat/hung-perf-ux` / PR not opened yet
+- **Branch / PR:** `feat/hung-perf-ux` / PR #11
 - **Task Reference:** Post-plan improvement (after Task 9): web response speed and UI smoothness, requested by the team.
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
