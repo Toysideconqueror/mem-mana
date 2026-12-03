@@ -67,12 +67,12 @@ Tài liệu này là hướng dẫn từng bước cho **Bước 3 (Dịch vụ 
 
    Invoke-RestMethod -Method Post `
      -Uri "https://api.resend.com/emails" `
+     -ContentType "application/json; charset=utf-8" `
      -Headers @{
        "Authorization" = "Bearer $apiKey"
-       "Content-Type" = "application/json"
        "Idempotency-Key" = "smoke-test-resend-001"
      } `
-     -Body $body
+     -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
    ```
    - **Kết quả đạt:** Trả về JSON `{ "id": "..." }` và hộp thư `$toEmail` nhận được thư.
    - **Thông tin bàn giao cho Duy làm T19:** Endpoint `POST https://api.resend.com/emails`, header `Authorization: Bearer <Email:Resend:ApiKey>`, header `Idempotency-Key: <message.IdempotencyKey>`, JSON body `{ "from": "<FromName> <<FromEmail>>", "to": ["<To>"], "subject": "<Subject>", "html": "<HtmlBody>" }`.
@@ -128,6 +128,7 @@ Thêm / cập nhật các biến sau và bấm **Save Changes** (Render tự red
 - `Email__Provider` = `Resend`
 - `Email__FromEmail` = `<sender đã xác thực trên Resend hoặc onboarding@resend.dev>`
 - `Email__FromName` = `ClubPass Recruitment`
+- `Email__Resend__BaseUrl` = `https://api.resend.com` *(đã đặt sẵn trong `render.yaml`)*
 - `Email__Resend__ApiKey` = `<Resend API key từ Bước 3>`
 - Kiểm tra lại `Cors__AllowedOrigins` khớp chính xác `https://<your-vercel-app>.vercel.app` (không `/` cuối) và `Auth__SystemAdminEmails` có Gmail admin.
 

@@ -41,6 +41,8 @@ services:
         sync: false # Verified domain sender (e.g. recruitment@club.domain) or onboarding@resend.dev (sandbox)
       - key: Email__FromName
         value: ClubPass Recruitment
+      - key: Email__Resend__BaseUrl
+        value: https://api.resend.com
       - key: Email__Resend__ApiKey
         sync: false # Resend API key (re_...) — SECRET, never commit
       - key: Seed__DemoData

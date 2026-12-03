@@ -34,7 +34,7 @@ Theo [kế hoạch 3 người đã chốt](../requirements/ke-hoach-nhom-chot.md
 - [ ] Thiếu bất kỳ 1 trong 7 trường → `400` đúng format `{ code, message, details }`.
 - [ ] Chưa tick checkbox đồng ý → `400 CONSENT_REQUIRED`.
 - [ ] Nộp trùng `studentId` trong cùng campaign → `409 DUPLICATE_STUDENT_ID`.
-- [ ] Đợt tuyển chưa mở / đã đóng / nháp → `400/409 CAMPAIGN_CLOSED`.
+- [ ] Đợt tuyển ở trạng thái `Draft` → `404 CAMPAIGN_NOT_FOUND` (ẩn khỏi public); đợt tuyển chưa đến giờ mở / đã đóng / đã hủy → `409 CAMPAIGN_CLOSED`.
 - [ ] DB lưu đủ `ConsentVersion`, `ConsentText`, `ConsentedAt` (UTC).
 - [ ] Email xác nhận (trong `dev-emails/` ở Dev hoặc inbox Resend) chứa link `/status#t=<token>`; log stdout của API **tuyệt đối không** in raw `<token>`.
 - [ ] Bảng `ApplicationAccessTokens` chỉ lưu SHA-256 hash + `ExpiresAt`, không lưu raw token.

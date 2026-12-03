@@ -48,3 +48,4 @@ Select-String -Path AGENTS.md,CLAUDE.md,.github/copilot-instructions.md,.cursor/
 
 ## 5. Human Review & Manual Corrections
 - Thiên Ý chốt dịch vụ email là **Resend** thay vì Brevo; đồng bộ `Google__ClientId` khớp với PR #18 của Hưng.
+- Đã khắc phục toàn bộ 6 phát hiện Critical/Important từ Whole-Branch Review độc lập: bổ sung `NEXT_PUBLIC_GOOGLE_CLIENT_ID` vào `frontend/.env.example`, cập nhật `docs/superpowers/plans/2026-12-03-stage-a-governance-infra-qa.md` sang Resend + `Google__ClientId` (bỏ đường dẫn local cá nhân), bổ sung `resetAuthResults()` và `copyText()` có fallback trong `tools/google-id-token-tester/index.html`, sửa lệnh PowerShell 5.1 `-ContentType` + UTF-8 cho Resend smoke test, đồng bộ `Email__Resend__BaseUrl` vào `render.yaml`, và cập nhật T8 Draft trả `404 CAMPAIGN_NOT_FOUND` khớp `ApplicationService.cs`.
