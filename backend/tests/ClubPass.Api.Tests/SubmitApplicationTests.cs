@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -14,13 +13,13 @@ namespace ClubPass.Api.Tests;
 
 public sealed class SubmitApplicationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private static readonly string OpenCampaignUrl = $"/api/public/campaigns/{DemoDataSeeder.OpenCampaignId}/applications";
+    internal static readonly string OpenCampaignUrl = $"/api/public/campaigns/{DemoDataSeeder.OpenCampaignId}/applications";
 
     [Fact]
     public async Task Submit_ValidForm_SavesExactlyTheFormFieldsWithConsent()
     {
         var emails = new RecordingEmailSender();
-        var client = ClientWith(emails);
+        var client = ClientWith(factory, emails);
 
         var response = await client.PostAsJsonAsync(OpenCampaignUrl, Form("  se190101 ", "  Le.Thi.B@Gmail.com "));
 
@@ -123,7 +122,7 @@ public sealed class SubmitApplicationTests(ApiFactory factory) : IClassFixture<A
     [Fact]
     public async Task Submit_EmailProviderDown_ApplicationIsStillSaved()
     {
-        var client = ClientWith(new FailingEmailSender());
+        var client = ClientWith(factory, new FailingEmailSender());
 
         var response = await client.PostAsJsonAsync(OpenCampaignUrl, Form("SE190108"));
 
@@ -133,7 +132,7 @@ public sealed class SubmitApplicationTests(ApiFactory factory) : IClassFixture<A
             .AnyAsync(a => a.StudentId == "SE190108"));
     }
 
-    private HttpClient ClientWith(IEmailSender sender) =>
+    internal static HttpClient ClientWith(ApiFactory factory, IEmailSender sender) =>
         factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.AddSingleton(sender))).CreateClient();
 
@@ -158,26 +157,9 @@ public sealed class SubmitApplicationTests(ApiFactory factory) : IClassFixture<A
         return campaign.Id;
     }
 
-    private static FormBody Form(string studentId, string email = "applicant@gmail.com") =>
+    internal static FormBody Form(string studentId, string email = "applicant@gmail.com") =>
         new("Lê Thị B", studentId, "Kỹ thuật phần mềm", "5", email, "0912345678", "https://www.facebook.com/le.thi.b", true);
 
-    private sealed record FormBody(string fullName, string studentId, string major, string semester, string email,
+    internal sealed record FormBody(string fullName, string studentId, string major, string semester, string email,
         string phoneNumber, string facebookUrl, bool consentAccepted);
-
-    private sealed class RecordingEmailSender : IEmailSender
-    {
-        public ConcurrentBag<EmailMessage> Sent { get; } = [];
-
-        public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
-        {
-            Sent.Add(message);
-            return Task.CompletedTask;
-        }
-    }
-
-    private sealed class FailingEmailSender : IEmailSender
-    {
-        public Task SendAsync(EmailMessage message, CancellationToken cancellationToken) =>
-            throw new HttpRequestException("Email provider unavailable");
-    }
 }

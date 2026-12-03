@@ -31,6 +31,8 @@ services:
         sync: false # https://<your-vercel-app>.vercel.app (comma-separated for several origins)
       - key: Auth__SystemAdminEmails
         sync: false # comma-separated Gmail addresses with SYSTEM_ADMIN rights
+      - key: App__PublicWebUrl
+        sync: false # https://<your-vercel-app>.vercel.app — base of the applicant status link in emails
       - key: Seed__DemoData
         value: "false" # set "true" only when demo clubs/campaign are wanted; idempotent, never in migrations
       - key: Swagger__Enabled

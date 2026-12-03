@@ -28,6 +28,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Development: startup migrates the throwaway database and adds the demo data, as in local dev.
         builder.UseSetting("Database:AutoMigrate", "true");
         builder.UseSetting("Seed:DemoData", SeedDemoData ? "true" : "false");
+        builder.UseSetting("Email:DevOutputDirectory", "");
         builder.UseSetting("Jwt:Key", "test-only-signing-key-that-is-long-enough-32b");
         builder.UseSetting("Auth:SystemAdminEmails", $" {SystemAdminEmail.ToUpperInvariant()} , other@clubpass.test");
     }

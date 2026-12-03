@@ -31,15 +31,28 @@ public interface IEmailSender
 }
 
 /// <summary>
-/// Used until an HTTP email provider is configured (Render free blocks SMTP). Logs only the recipient
-/// and subject: bodies contain applicants' access links, and tokens must never reach the logs.
+/// Used until an HTTP email provider is configured (Render free blocks SMTP). Logs only type, key,
+/// recipient and subject: bodies contain applicants' access links, and tokens must never reach the logs.
+/// For local testing, Email:DevOutputDirectory (set in appsettings.Development.json only) also saves each
+/// email as an .html file on the developer's machine, so the status link can be opened.
 /// </summary>
-public sealed class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : IEmailSender
+public sealed class LoggingEmailSender(ILogger<LoggingEmailSender> logger, IConfiguration configuration,
+    IHostEnvironment environment) : IEmailSender
 {
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
         logger.LogInformation("Email {Type} (not sent, no provider configured) key {IdempotencyKey} to {To}: {Subject}",
             message.Type, message.IdempotencyKey, message.To, message.Subject);
-        return Task.CompletedTask;
+
+        var directory = configuration["Email:DevOutputDirectory"];
+        if (environment.IsDevelopment() && !string.IsNullOrWhiteSpace(directory))
+        {
+            var folder = Path.Combine(environment.ContentRootPath, directory);
+            Directory.CreateDirectory(folder);
+            var safeKey = string.Concat(message.IdempotencyKey.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
+            await File.WriteAllTextAsync(Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMddHHmmss}_{safeKey}.html"),
+                $"<p>To: {System.Net.WebUtility.HtmlEncode(message.To)}<br>Subject: {System.Net.WebUtility.HtmlEncode(message.Subject)}</p><hr>{message.HtmlBody}",
+                cancellationToken);
+        }
     }
 }
