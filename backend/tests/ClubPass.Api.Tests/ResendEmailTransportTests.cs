@@ -8,6 +8,24 @@ namespace ClubPass.Api.Tests;
 /// <summary>T19: the Resend HTTP transport, against a fake HTTP handler (no network, no API key).</summary>
 public sealed class ResendEmailTransportTests
 {
+    [Theory]
+    [InlineData(null, null, null, 0)]                                   // not asked for: no warning
+    [InlineData("Logging", null, null, 0)]
+    [InlineData("Resend", null, "team@club.test", 1)]                   // no key: only logged
+    [InlineData("resend", "REPLACE_WITH_RESEND_API_KEY", "team@club.test", 1)]
+    [InlineData("Resend", "re_123", null, 1)]                           // no sender: every send fails
+    [InlineData("Resend", "re_123", "team@club.test", 0)]
+    public void ConfigurationWarnings_FlagSettingsThatSilentlyStopEmails(
+        string? provider, string? apiKey, string? fromEmail, int expected)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Email:Provider"] = provider, ["Email:Resend:ApiKey"] = apiKey, ["Email:FromEmail"] = fromEmail
+        }).Build();
+
+        Assert.Equal(expected, ResendEmailTransport.ConfigurationWarnings(configuration).Count);
+    }
+
     private static readonly EmailMessage Message = new(EmailType.ApplicationReceived, "application:42:received",
         "ung.vien@gmail.com", "Đã nhận hồ sơ", "<p>Xin chào</p>");
 
