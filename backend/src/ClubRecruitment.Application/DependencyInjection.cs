@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<InterviewSlotService>();
         services.AddScoped<ScreeningService>();
         services.AddScoped<InterviewAssignmentService>();
+        services.AddScoped<CampaignService>();
         return services;
     }
 }
