@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using ClubRecruitment.Application.Common.Exceptions;
 using ClubRecruitment.Application.Common.Interfaces;
 using ClubRecruitment.Application.DTOs.Auth;
+using ClubRecruitment.Application.DTOs.Clubs;
 using ClubRecruitment.Application.Services;
 using ClubRecruitment.Domain.Entities.Clubs;
 using ClubRecruitment.Domain.Entities.Identity;
@@ -189,6 +190,76 @@ public sealed class LaneAAuthAndCampaignTests : IAsyncLifetime
     public async Task GetMe_Anonymous_ThrowsUnauthorized()
     {
         await Assert.ThrowsAsync<UnauthorizedException>(() => AuthService().GetMeAsync());
+    }
+
+    // ---- Clubs (Task 2) ----
+
+    [Theory]
+    [InlineData("CLB Âm Nhạc Đỉnh", "clb-am-nhac-dinh")]
+    [InlineData("  Hội -- IT!! ", "hoi-it")]
+    public async Task CreateClub_WithoutSlug_GeneratesAsciiSlugFromVietnameseName(string name, string slug)
+    {
+        ActAs(_admin);
+        var club = await ClubService().CreateAsync(new CreateClubRequest(name, null, "Desc"));
+
+        Assert.Equal(slug, club.Slug);
+        Assert.Equal(name.Trim(), club.Name);
+        Assert.True(club.IsActive);
+        Assert.True(await _db.Clubs.AnyAsync(c => c.Id == club.Id && c.Slug == slug));
+    }
+
+    [Theory]
+    [InlineData("!!!", null)]
+    [InlineData("Valid Name", "***")]
+    [InlineData("   ", null)]
+    public async Task CreateClub_EmptyNameOrSlug_ThrowsBadRequest(string name, string? slug)
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            ClubService().CreateAsync(new CreateClubRequest(name, slug, "Desc")));
+    }
+
+    [Theory]
+    [InlineData("Club A", "brand-new")]
+    [InlineData("Brand New", "Club-A")]
+    public async Task CreateClub_DuplicateNameOrSlug_ThrowsConflict(string name, string slug)
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            ClubService().CreateAsync(new CreateClubRequest(name, slug, "Desc")));
+        Assert.Equal(3, await _db.Clubs.CountAsync());
+    }
+
+    [Fact]
+    public async Task UpdateClub_NullSlug_KeepsExistingSlug_AndSelfNameNotConflict()
+    {
+        ActAs(_admin);
+        var updated = await ClubService().UpdateAsync(
+            _clubA.Id, new UpdateClubRequest("Club A", null, "New desc", false));
+
+        Assert.Equal("club-a", updated.Slug);
+        Assert.Equal("New desc", updated.Description);
+        Assert.False(updated.IsActive);
+
+        await Assert.ThrowsAsync<ConflictException>(() => ClubService().UpdateAsync(
+            _clubA.Id, new UpdateClubRequest("Club A", "club-b", "x", true)));
+    }
+
+    [Fact]
+    public async Task GetClub_Unknown_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => ClubService().GetByIdAsync(Guid.NewGuid()));
+        await Assert.ThrowsAsync<NotFoundException>(() => ClubService().UpdateAsync(
+            Guid.NewGuid(), new UpdateClubRequest("X", null, "x", true)));
+    }
+
+    [Fact]
+    public async Task ListClubs_Anonymous_ReturnsAllOrderedByName()
+    {
+        var clubs = await ClubService().ListAsync();
+
+        Assert.Equal(new[] { "Club A", "Club B", "Inactive Club" }, clubs.Select(c => c.Name));
+        Assert.Equal("club-a", (await ClubService().GetByIdAsync(_clubA.Id)).Slug);
     }
 
     private AuthService AuthService() => new(_db, _currentUser,
