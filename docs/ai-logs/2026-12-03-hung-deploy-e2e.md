@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng (M4)
-- **Branch / PR:** `feat/hung-deploy-e2e` / PR not opened yet
+- **Branch / PR:** `feat/hung-deploy-e2e` / PR #10
 - **Task Reference:** Task 9 in `docs/superpowers/plans/2026-12-02-clubpass-4member-2round-deploy.md`
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
