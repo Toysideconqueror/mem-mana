@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng (M4)
-- **Branch / PR:** `feat/hung-jwt-fresh-role` / PR not opened yet
+- **Branch / PR:** `feat/hung-jwt-fresh-role` / PR #9
 - **Task Reference:** Follow-up of PR #8 review note 2 (stale role in JWT)
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
