@@ -30,7 +30,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:DemoData", SeedDemoData ? "true" : "false");
         builder.UseSetting("Email:DevOutputDirectory", "");
         builder.UseSetting("Jwt:Key", "test-only-signing-key-that-is-long-enough-32b");
-        builder.UseSetting("Auth:SystemAdminEmails", $" {SystemAdminEmail.ToUpperInvariant()} , other@clubpass.test");
+        builder.UseSetting("Auth:SystemAdminEmails", $" {SystemAdminEmail.ToUpperInvariant()} , other@clubpass.test,google-admin@clubpass.test");
     }
 
     public async Task InitializeAsync()

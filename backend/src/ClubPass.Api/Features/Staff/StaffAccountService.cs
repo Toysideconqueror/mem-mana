@@ -36,6 +36,44 @@ public sealed class StaffAccountService(
         return (user, tokens.Issue(user.Id, normalized, displayName));
     }
 
+    public const string GoogleAccountMismatch = "GOOGLE_ACCOUNT_MISMATCH";
+    public const string GoogleProvider = "Google";
+
+    /// <summary>
+    /// Google Sign-In (T5), called only after the Gmail's rights were checked. Links the Google account
+    /// (subject id) on first sign-in; afterwards only that same Google account may use this email.
+    /// </summary>
+    public async Task<(StaffUser User, IssuedToken Token)> SignInWithGoogleAsync(string email, string? name, string googleSubject)
+    {
+        var linked = await userManager.FindByLoginAsync(GoogleProvider, googleSubject);
+        if (linked is not null && !string.Equals(linked.Email, EmailAddress.Normalize(email), StringComparison.Ordinal))
+        {
+            throw ApiException.Forbidden(GoogleAccountMismatch, "Tài khoản Google này đã gắn với một email khác.");
+        }
+
+        var (user, token) = await SignInAsync(email, name);
+        if (linked is null)
+        {
+            var logins = await userManager.GetLoginsAsync(user);
+            if (logins.Any(login => login.LoginProvider == GoogleProvider && login.ProviderKey != googleSubject))
+            {
+                throw ApiException.Forbidden(GoogleAccountMismatch, "Email này đã gắn với một tài khoản Google khác.");
+            }
+
+            if (logins.All(login => login.LoginProvider != GoogleProvider))
+            {
+                var result = await userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, googleSubject, GoogleProvider));
+                // A parallel first sign-in may have linked it a moment earlier; anything else is a real error.
+                if (!result.Succeeded && result.Errors.All(e => e.Code != "LoginAlreadyAssociated"))
+                {
+                    Ensure(result);
+                }
+            }
+        }
+
+        return (user, token);
+    }
+
     public async Task<MeResponse> GetMeAsync()
     {
         var email = access.GetCurrentEmail();
@@ -43,9 +81,14 @@ public sealed class StaffAccountService(
         var user = await userManager.FindByEmailAsync(email)
                    ?? throw new ApiException(StatusCodes.Status401Unauthorized, AccountNotFound,
                        "Tài khoản nhân sự không còn tồn tại. Vui lòng đăng nhập lại.");
+        return await GetMeAsync(user);
+    }
 
+    public Task<MeResponse> GetMeAsync(StaffUser user)
+    {
+        var email = user.Email!;
         // Club roles come from ClubUserPermission (T4); until then the list is empty.
-        return new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), []);
+        return Task.FromResult(new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), []));
     }
 
     /// <summary>

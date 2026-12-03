@@ -31,6 +31,8 @@ services:
         sync: false # https://<your-vercel-app>.vercel.app (comma-separated for several origins)
       - key: Auth__SystemAdminEmails
         sync: false # comma-separated Gmail addresses with SYSTEM_ADMIN rights
+      - key: Google__ClientId
+        sync: false # OAuth Web client id (…apps.googleusercontent.com), the audience of staff Google ID tokens
       - key: App__PublicWebUrl
         sync: false # https://<your-vercel-app>.vercel.app — base of the applicant status link in emails
       - key: Seed__DemoData

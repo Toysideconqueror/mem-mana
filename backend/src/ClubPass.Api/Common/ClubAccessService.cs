@@ -26,6 +26,12 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
 
     public bool IsSystemAdmin(string email) => _systemAdmins.Contains(EmailAddress.Normalize(email));
 
+    /// <summary>
+    /// May this Gmail enter the staff area at all? Checked before any staff account or JWT is issued (T5).
+    /// SYSTEM_ADMIN for now; T4 adds "has at least one ACTIVE ClubUserPermission".
+    /// </summary>
+    public Task<bool> HasStaffAccessAsync(string email) => Task.FromResult(IsSystemAdmin(email));
+
     /// <summary>Returns the caller's email, or 403 SYSTEM_ADMIN_REQUIRED.</summary>
     public string RequireSystemAdmin()
     {

@@ -3,11 +3,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ClubPass.Api.Common;
 using ClubPass.Api.Features.Applications;
+using ClubPass.Api.Features.Auth;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.Dev;
 using ClubPass.Api.Features.Staff;
 using ClubPass.Api.Infrastructure.Auth;
 using ClubPass.Api.Infrastructure.Email;
+using ClubPass.Api.Infrastructure.Google;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -50,6 +52,8 @@ builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 builder.Services.AddScoped<ClubService>();
 builder.Services.AddScoped<StaffAccountService>();
 builder.Services.AddScoped<ApplicationService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
 // Staff accounts (ASP.NET Core Identity, no passwords: Google Sign-In links an external login in T5).
 builder.Services
