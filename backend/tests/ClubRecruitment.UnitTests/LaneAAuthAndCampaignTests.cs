@@ -519,6 +519,57 @@ public sealed class LaneAAuthAndCampaignTests : IAsyncLifetime
             CampaignService().UpdateAsync(Guid.NewGuid(), UpdateRequest("x")));
     }
 
+    // ---- Final review fixes ----
+
+    [Fact]
+    public async Task UpdateCampaign_PastDeadlineResentAtMinutePrecision_Succeeds()
+    {
+        // FE round-trips the deadline through <input type="datetime-local">, dropping seconds.
+        var past = new DateTime(2025, 1, 15, 9, 30, 42, 123, DateTimeKind.Utc);
+        await _db.Campaigns.Where(c => c.Id == _closedB.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ApplicationDeadlineUtc, past));
+        ActAs(_admin);
+
+        var resent = UpdateRequest("Typo fixed") with
+        {
+            ApplicationDeadlineUtc = new DateTime(2025, 1, 15, 9, 30, 0)
+        };
+        var updated = await CampaignService().UpdateAsync(_closedB.Id, resent);
+
+        Assert.Equal("Typo fixed", updated.Title);
+    }
+
+    [Fact]
+    public async Task Register_FieldLongerThanColumn_ThrowsBadRequest()
+    {
+        await Assert.ThrowsAsync<BadRequestException>(() => AuthService().RegisterAsync(
+            new RegisterRequest("long@test.vn", "Passw0rd!", "Long", null, new string('9', 33))));
+        await Assert.ThrowsAsync<BadRequestException>(() => AuthService().RegisterAsync(
+            new RegisterRequest("long@test.vn", "Passw0rd!", new string('n', 201), null, null)));
+    }
+
+    [Fact]
+    public async Task CreateClub_FieldLongerThanColumn_ThrowsBadRequest()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() => ClubService().CreateAsync(
+            new CreateClubRequest("Long Club", null, new string('d', 2001))));
+        await Assert.ThrowsAsync<BadRequestException>(() => ClubService().CreateAsync(
+            new CreateClubRequest(new string('n', 201), null, "d")));
+    }
+
+    [Fact]
+    public async Task CreateOrUpdateCampaign_FieldLongerThanColumn_ThrowsBadRequest()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().CreateAsync(
+            CreateRequest(_clubA.Id) with { Title = new string('t', 251) }));
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().UpdateAsync(
+            _openA.Id, UpdateRequest("ok") with { Description = new string('d', 4001) }));
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().UpdateAsync(
+            _openA.Id, UpdateRequest("ok") with { Round1Title = new string('r', 201) }));
+    }
+
     private static CreateCampaignRequest CreateRequest(Guid? clubId) => new(
         clubId, "New campaign", "Desc", DateTime.UtcNow.AddDays(10), "Round 1", "Round 2");
 

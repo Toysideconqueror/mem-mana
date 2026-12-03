@@ -41,7 +41,7 @@ public sealed class ClubService(
             Id = Guid.NewGuid(),
             Name = name,
             Slug = slug,
-            Description = request.Description?.Trim() ?? string.Empty,
+            Description = Description(request.Description),
             IsActive = true,
             CreatedAtUtc = DateTime.UtcNow
         };
@@ -61,7 +61,7 @@ public sealed class ClubService(
 
         club.Name = name;
         club.Slug = slug;
-        club.Description = request.Description?.Trim() ?? string.Empty;
+        club.Description = Description(request.Description);
         club.IsActive = request.IsActive;
         await SaveAsync(cancellationToken);
         return ToDto(club);
@@ -69,6 +69,9 @@ public sealed class ClubService(
 
     private async Task EnsureUniqueAsync(string name, string slug, Guid? selfId, CancellationToken ct)
     {
+        EnsureMaxLength(name, 200, "Name");
+        EnsureMaxLength(slug, 200, "Slug");
+
         if (await _dbContext.Clubs.AnyAsync(
                 c => c.Id != selfId && (c.Name == name || c.Slug == slug), ct))
         {
@@ -93,6 +96,21 @@ public sealed class ClubService(
         string.IsNullOrWhiteSpace(name)
             ? throw new BadRequestException("Club name is required.")
             : name.Trim();
+
+    private static string Description(string? value)
+    {
+        var description = value?.Trim() ?? string.Empty;
+        EnsureMaxLength(description, 2000, "Description");
+        return description;
+    }
+
+    private static void EnsureMaxLength(string? value, int max, string field)
+    {
+        if (value is not null && value.Length > max)
+        {
+            throw new BadRequestException($"{field} must be at most {max} characters.");
+        }
+    }
 
     private static string ToSlug(string value)
     {

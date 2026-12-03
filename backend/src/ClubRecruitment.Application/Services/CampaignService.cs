@@ -56,10 +56,10 @@ public sealed class CampaignService(
         {
             Id = Guid.NewGuid(),
             ClubId = clubId,
-            Title = Required(request.Title, "Title"),
-            Description = request.Description?.Trim() ?? string.Empty,
-            Round1Title = Required(request.Round1Title, "Round1Title"),
-            Round2Title = Required(request.Round2Title, "Round2Title"),
+            Title = Required(request.Title, "Title", 250),
+            Description = Description(request.Description),
+            Round1Title = Required(request.Round1Title, "Round1Title", 200),
+            Round2Title = Required(request.Round2Title, "Round2Title", 200),
             ApplicationDeadlineUtc = deadline,
             Status = CampaignStatus.Draft
         };
@@ -73,16 +73,17 @@ public sealed class CampaignService(
     {
         var campaign = await LoadManageableAsync(campaignId, cancellationToken);
         var deadline = ToUtc(request.ApplicationDeadlineUtc);
-        if (deadline != campaign.ApplicationDeadlineUtc)
+        if (Math.Abs((deadline - campaign.ApplicationDeadlineUtc).TotalMinutes) >= 1)
         {
             // Only a changed deadline must be in the future, so past campaigns stay editable.
+            // Minute granularity: the FE edits deadlines via datetime-local, which drops seconds.
             EnsureFutureDeadline(deadline);
         }
 
-        campaign.Title = Required(request.Title, "Title");
-        campaign.Description = request.Description?.Trim() ?? string.Empty;
-        campaign.Round1Title = Required(request.Round1Title, "Round1Title");
-        campaign.Round2Title = Required(request.Round2Title, "Round2Title");
+        campaign.Title = Required(request.Title, "Title", 250);
+        campaign.Description = Description(request.Description);
+        campaign.Round1Title = Required(request.Round1Title, "Round1Title", 200);
+        campaign.Round2Title = Required(request.Round2Title, "Round2Title", 200);
         campaign.ApplicationDeadlineUtc = deadline;
         await _dbContext.SaveChangesAsync(cancellationToken);
         return await LoadDtoAsync(campaign.Id, cancellationToken);
@@ -196,8 +197,27 @@ public sealed class CampaignService(
         _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
     };
 
-    private static string Required(string? value, string field) =>
-        string.IsNullOrWhiteSpace(value)
-            ? throw new BadRequestException($"{field} is required.")
-            : value.Trim();
+    private static string Required(string? value, string field, int max)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new BadRequestException($"{field} is required.");
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > max)
+        {
+            throw new BadRequestException($"{field} must be at most {max} characters.");
+        }
+
+        return trimmed;
+    }
+
+    private static string Description(string? value)
+    {
+        var description = value?.Trim() ?? string.Empty;
+        return description.Length > 4000
+            ? throw new BadRequestException("Description must be at most 4000 characters.")
+            : description;
+    }
 }

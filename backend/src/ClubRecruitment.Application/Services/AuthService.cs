@@ -32,6 +32,11 @@ public sealed class AuthService(
                 "Valid email, password of at least 8 characters and name are required.");
         }
 
+        EnsureMaxLength(email, 256, "Email");
+        EnsureMaxLength(request.FullName.Trim(), 200, "FullName");
+        EnsureMaxLength(request.StudentCode?.Trim(), 64, "StudentCode");
+        EnsureMaxLength(request.Phone?.Trim(), 32, "Phone");
+
         if (await _dbContext.Users.AnyAsync(u => u.Email == email, cancellationToken))
         {
             throw new ConflictException("Email is already registered.");
@@ -91,6 +96,14 @@ public sealed class AuthService(
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    private static void EnsureMaxLength(string? value, int max, string field)
+    {
+        if (value is not null && value.Length > max)
+        {
+            throw new BadRequestException($"{field} must be at most {max} characters.");
+        }
+    }
 
     private static UserSummaryDto ToSummary(User user) => new(
         user.Id, user.Email, user.FullName, user.StudentCode, user.Phone,
