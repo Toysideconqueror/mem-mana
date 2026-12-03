@@ -1,0 +1,313 @@
+# ====================================================================================================
+# ClubPass API — T13 Phân công người phỏng vấn vào ca (Interview Assignments) + lịch của tôi
+#
+# Mục đích:
+#   Kiểm thử phân công INTERVIEWER vào ca phỏng vấn: 201, trùng ca (409 ALREADY_ASSIGNED),
+#   trùng giờ (409 INTERVIEWER_TIME_CONFLICT, ca liền kề vẫn hợp lệ), quyền không hợp lệ (400),
+#   phân quyền (403), hủy mềm idempotent (204) và GET /api/me/schedule.
+#
+# Cách chạy:
+#   1. Khởi chạy API ở môi trường Development với Auth__SystemAdminEmails chứa @adminEmail.
+#   2. Mở file bằng VS Code REST Client (humao.rest-client), dán @campaignId và @clubId.
+#   3. Chạy tuần tự từ trên xuống: request sau dùng token/id của request trước.
+#
+# Lưu ý:
+#   - Chạy trên database mới (demo seed); chạy lại có thể gặp 409 khi cấp quyền.
+#   - Ca A 02:00-02:30Z, B 02:15-02:45Z (trùng A), C 02:30-03:00Z (liền kề A) ngày 2026-12-20;
+#     nếu chạy sau ngày đó hãy đổi sang ngày tương lai (cả @from/@to).
+#   - Mọi lỗi trả về dạng { code, message, details }.
+# ====================================================================================================
+
+@baseUrl = http://localhost:5000
+@adminEmail = admin@clubpass.local
+@managerEmail = manager.t13@gmail.com
+@recruiterEmail = recruiter.t13@gmail.com
+@interviewerEmail = interviewer.t13@gmail.com
+# Sao chép id đợt tuyển demo và id CLB của nó từ database hoặc Swagger
+@campaignId = <dán id đợt tuyển demo>
+@clubId = <dán id CLB của đợt tuyển demo>
+@from = 2026-12-20T00:00:00Z
+@to = 2026-12-21T00:00:00Z
+@manager = Bearer {{managerLogin.response.body.accessToken}}
+@recruiter = Bearer {{recruiterLogin.response.body.accessToken}}
+@interviewer = Bearer {{interviewerLogin.response.body.accessToken}}
+
+### 1.1. Đăng nhập System Admin (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name adminLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}"
+}
+
+### 1.2. System Admin cấp quyền CLUB_MANAGER cho manager
+# Kỳ vọng: 201 Created (role = CLUB_MANAGER)
+# @name grantManager
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 1.3. Đăng nhập Club Manager (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name managerLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 1.4. Club Manager cấp quyền RECRUITER
+# Kỳ vọng: 201 Created (role = RECRUITER, status = ACTIVE)
+# @name grantRecruiter
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}",
+  "role": "RECRUITER"
+}
+
+### 1.5. Club Manager cấp quyền INTERVIEWER
+# Kỳ vọng: 201 Created (role = INTERVIEWER, status = ACTIVE)
+# @name grantInterviewer
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "email": "{{interviewerEmail}}",
+  "role": "INTERVIEWER"
+}
+
+### 1.6. Đăng nhập Recruiter (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name recruiterLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}"
+}
+
+### 1.7. Đăng nhập Interviewer (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name interviewerLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{interviewerEmail}}"
+}
+
+### 2.1. Club Manager tạo ca A (02:00-02:30Z)
+# Kỳ vọng: 201 Created (status = ACTIVE)
+# @name slotA
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T02:00:00Z",
+  "endAt": "2026-12-20T02:30:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng C303",
+  "meetUrl": null,
+  "note": "Ca A (02:00-02:30Z)"
+}
+
+### 2.2. Club Manager tạo ca B (02:15-02:45Z, trùng giờ A)
+# Kỳ vọng: 201 Created (status = ACTIVE)
+# @name slotB
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T02:15:00Z",
+  "endAt": "2026-12-20T02:45:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng C303",
+  "meetUrl": null,
+  "note": "Ca B (02:15-02:45Z, trùng giờ A)"
+}
+
+### 2.3. Club Manager tạo ca C (02:30-03:00Z, liền kề A)
+# Kỳ vọng: 201 Created (status = ACTIVE)
+# @name slotC
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T02:30:00Z",
+  "endAt": "2026-12-20T03:00:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng C303",
+  "meetUrl": null,
+  "note": "Ca C (02:30-03:00Z, liền kề A)"
+}
+
+### 3.1. Phân công interviewer vào ca A
+# Kỳ vọng: 201 Created (status = ACTIVE, interviewerEmail = @interviewerEmail, assignedBy = @managerEmail)
+# @name assignA
+POST {{baseUrl}}/api/slots/{{slotA.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 3.2. Phân công lại cùng người vào ca A
+# Kỳ vọng: 409 ALREADY_ASSIGNED
+POST {{baseUrl}}/api/slots/{{slotA.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 3.3. Phân công cùng người vào ca B (trùng giờ với A)
+# Kỳ vọng: 409 INTERVIEWER_TIME_CONFLICT (details.conflictingSlotId = id ca A)
+POST {{baseUrl}}/api/slots/{{slotB.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 3.4. Phân công cùng người vào ca C (liền kề A, không trùng)
+# Kỳ vọng: 201 Created
+# @name assignC
+POST {{baseUrl}}/api/slots/{{slotC.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 4.1. Phân công quyền RECRUITER (không phải INTERVIEWER)
+# Kỳ vọng: 400 INTERVIEWER_PERMISSION_INVALID
+POST {{baseUrl}}/api/slots/{{slotB.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantRecruiter.response.body.id}}"
+}
+
+### 4.2. Thiếu permissionId
+# Kỳ vọng: 400 VALIDATION_ERROR (details.permissionId)
+POST {{baseUrl}}/api/slots/{{slotB.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{}
+
+### 4.3. Recruiter thử phân công (chỉ CLUB_MANAGER/SYSTEM_ADMIN)
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+POST {{baseUrl}}/api/slots/{{slotB.response.body.id}}/assignments
+Authorization: {{recruiter}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 4.4. Phân công vào ca không tồn tại
+# Kỳ vọng: 404 SLOT_NOT_FOUND
+POST {{baseUrl}}/api/slots/00000000-0000-0000-0000-000000000000/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 5.1. Club Manager xem danh sách phân công của ca A
+# Kỳ vọng: 200 OK (1 phân công ACTIVE)
+GET {{baseUrl}}/api/slots/{{slotA.response.body.id}}/assignments
+Authorization: {{manager}}
+
+### 5.2. Recruiter xem danh sách phân công của ca A
+# Kỳ vọng: 200 OK
+GET {{baseUrl}}/api/slots/{{slotA.response.body.id}}/assignments
+Authorization: {{recruiter}}
+
+### 5.3. Interviewer xem danh sách phân công của ca A
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+GET {{baseUrl}}/api/slots/{{slotA.response.body.id}}/assignments
+Authorization: {{interviewer}}
+
+### 6.1. Interviewer xem lịch của tôi trong ngày
+# Kỳ vọng: 200 OK (ca A rồi ca C theo startAt; có campaignTitle, clubName, location; không có dữ liệu ứng viên)
+GET {{baseUrl}}/api/me/schedule?from={{from}}&to={{to}}
+Authorization: {{interviewer}}
+
+### 6.2. Interviewer xem lịch mặc định (hôm nay UTC đến +30 ngày)
+# Kỳ vọng: 200 OK
+GET {{baseUrl}}/api/me/schedule
+Authorization: {{interviewer}}
+
+### 6.3. Khoảng thời gian không hợp lệ (to trước from)
+# Kỳ vọng: 400 VALIDATION_ERROR
+GET {{baseUrl}}/api/me/schedule?from={{to}}&to={{from}}
+Authorization: {{interviewer}}
+
+### 6.4. Khoảng thời gian quá 90 ngày
+# Kỳ vọng: 400 VALIDATION_ERROR
+GET {{baseUrl}}/api/me/schedule?from=2026-12-20T00:00:00Z&to=2027-04-20T00:00:00Z
+Authorization: {{interviewer}}
+
+### 6.5. Gọi lịch của tôi không có Bearer token
+# Kỳ vọng: 401 UNAUTHORIZED
+GET {{baseUrl}}/api/me/schedule
+
+### 7.1. Recruiter thử hủy phân công
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+POST {{baseUrl}}/api/assignments/{{assignA.response.body.id}}/cancel
+Authorization: {{recruiter}}
+
+### 7.2. Club Manager hủy phân công ca A
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/assignments/{{assignA.response.body.id}}/cancel
+Authorization: {{manager}}
+
+### 7.3. Hủy lại lần nữa (idempotent, giữ cancelledBy/cancelledAt lần đầu)
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/assignments/{{assignA.response.body.id}}/cancel
+Authorization: {{manager}}
+
+### 7.4. Hủy phân công không tồn tại
+# Kỳ vọng: 404 ASSIGNMENT_NOT_FOUND
+POST {{baseUrl}}/api/assignments/00000000-0000-0000-0000-000000000000/cancel
+Authorization: {{manager}}
+
+### 8.1. Sau khi hủy A, phân công vào ca B (không còn trùng giờ)
+# Kỳ vọng: 201 Created
+POST {{baseUrl}}/api/slots/{{slotB.response.body.id}}/assignments
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "permissionId": "{{grantInterviewer.response.body.id}}"
+}
+
+### 8.2. Danh sách phân công ca A gồm bản ghi đã hủy
+# Kỳ vọng: 200 OK (status = CANCELLED, cancelledBy = @managerEmail)
+GET {{baseUrl}}/api/slots/{{slotA.response.body.id}}/assignments
+Authorization: {{manager}}
