@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng
-- **Branch / PR:** `feat/hung-t09-access-token` / PR pending (stacked on #13–#16)
+- **Branch / PR:** `feat/hung-t09-access-token` / PR #17 (stacked on #13–#16)
 - **Task Reference:** T9 — applicant status lookup by secure token (`GET /api/public/my-application`, header `X-Access-Token`)
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
