@@ -1,6 +1,6 @@
 # Render Blueprint for the ClubPass .NET 10 API (Docker).
 # Secrets use `sync: false`: Render asks for their values when the Blueprint is first applied.
-# See docs/deployment/deploy-runbook.md for the full deploy steps.
+# See docs/deployment/deploy-runbook.md and docs/deployment/google-email-setup.md for setup steps.
 services:
   - type: web
     name: clubpass-api
@@ -29,10 +29,20 @@ services:
         value: ClubPass
       - key: Cors__AllowedOrigins
         sync: false # https://<your-vercel-app>.vercel.app (comma-separated for several origins)
+      - key: App__PublicWebUrl
+        sync: false # https://<your-vercel-app>.vercel.app — base of applicant status links (/status#t=<token>)
       - key: Auth__SystemAdminEmails
         sync: false # comma-separated Gmail addresses with SYSTEM_ADMIN rights
-      - key: App__PublicWebUrl
-        sync: false # https://<your-vercel-app>.vercel.app — base of the applicant status link in emails
+      - key: Google__ClientId
+        sync: false # Google OAuth 2.0 Web Client ID (*.apps.googleusercontent.com) for T5
+      - key: Email__Provider
+        sync: false # Resend (finalized HTTP email API) or Logging (dry-run without sending)
+      - key: Email__FromEmail
+        sync: false # Verified domain sender (e.g. recruitment@club.domain) or onboarding@resend.dev (sandbox)
+      - key: Email__FromName
+        value: ClubPass Recruitment
+      - key: Email__Resend__ApiKey
+        sync: false # Resend API key (re_...) — SECRET, never commit
       - key: Seed__DemoData
         value: "false" # set "true" only when demo clubs/campaign are wanted; idempotent, never in migrations
       - key: Swagger__Enabled

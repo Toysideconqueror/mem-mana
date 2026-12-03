@@ -26,7 +26,7 @@
 |---|---|---|
 | **Hưng** | BE Core (Critical Path + Deploy) | P0 (`T0, T1, T2`, schema `T6`) · `T3, T5` · `T8, T9` · `T14, T15` · update `T8` `INTERVIEWER` filter after `T13` · `T16, T17, T18` · Deploy Render + Neon |
 | **Duy** | BE Support (Permissions, Slots, Screening, Email, Stats) | `T4` · `T12` · `T10, T11` · `T13` · `T19` (`EmailDelivery` + retry) · API `T6, T7` · `T21` · `.http` test suite *(Dynamic load-balancing: take `T18` if finished early)* |
-| **Thiên Ý** | Coordinator, Google/Email Infra, PR Review & Swagger QA → Full Frontend | Stage A: `AGENTS.md`/`CLAUDE.md` + 5-section PR template · Google OAuth Client ID + Test Users · Brevo HTTP email + env config · Swagger QA/Review on every PR · M3 `openapi-typescript` → Stage B: Full Next.js 15 Frontend |
+| **Thiên Ý** | Coordinator, Google/Email Infra, PR Review & Swagger QA → Full Frontend | Stage A: `AGENTS.md`/`CLAUDE.md` + 5-section PR template · Google OAuth Client ID + Test Users · Resend HTTP email + env config · Swagger QA/Review on every PR · M3 `openapi-typescript` → Stage B: Full Next.js 15 Frontend |
 
 - **Mandatory Scope (`T0–T19, T21`):** 100% required.
 - **Conditional Scope (`T20` — Google Calendar & Meet):** Manual Meet link entry in `T12` is the default. Only build `T20` after `T14–T15` and `T19` are done and real Google Workspace credentials are available; otherwise keep sample placeholders in `appsettings.Example.json` only and document the reason in the final handoff report.
@@ -46,7 +46,7 @@
    - **Never delete or modify a migration already applied to Neon;** always create a forward migration.
 4. **Google Sign-In & Instant Permission Revocation (`T3, T4, T5`):**
    - Frontend uses Google Identity Services with scopes `openid email profile` only and posts `{ idToken }` to `POST /api/auth/google`.
-   - Backend verifies the token signature via `Google.Apis.Auth`, normalizes email, checks active DB permissions (`ClubUserPermission` `ACTIVE` or `Auth:SystemAdminEmails`), and issues a short-lived JWT carrying caller identity only.
+   - Backend verifies the token signature via `Google.Apis.Auth` (audience `Google:ClientId` / env `Google__ClientId`), normalizes email, checks active DB permissions (`ClubUserPermission` `ACTIVE` or `Auth:SystemAdminEmails`), and issues a short-lived JWT carrying caller identity only.
    - Every staff request MUST re-query live DB permissions via `ClubAccessService` — never trust `email`, `role`, or `clubId` from FE payloads or static JWT claims. Revoking a permission takes effect on the very next request.
 5. **Applicant Form & Access Token Security (`T8, T9`):**
    - **Exact 7 fields + mandatory checkbox:** `FullName`, `StudentId`, `Major`, `Semester`, `Email`, `PhoneNumber`, `FacebookUrl`. Do NOT add DOB, gender, avatar, password, faculty, or class.
@@ -62,7 +62,7 @@
    - **RECRUITER** can only view evaluations/summaries within campaigns granted in `EvaluationViewPermission` (reused consistently across `T17`, `T18`, and exports).
    - **Post-publish Round 2 edits (`T18`):** Only `CLUB_MANAGER`, with a non-empty `reason`, automatically logged to `RoundResultHistory`.
 8. **HTTP Email Delivery (`T19`):**
-   - Render free blocks SMTP; use HTTP API (**Brevo** default, `Email:Provider = Brevo`) from a shared club inbox.
+   - Render free blocks SMTP; use HTTP API (**Resend** — finalized by team, `Email:Provider = Resend`) from a shared club sender address.
    - Track all 5 `EmailType`s in `EmailDelivery` with unique `IdempotencyKey` (safe retries, no duplicates). Email failures save `FAILED` + error message and MUST NEVER rollback applications, results, or bookings.
 9. **TDD, Secrets & Git Safety:**
    - Run `git config core.hooksPath .githooks` after cloning. Never commit secrets, `.env`, API keys, or `bin/`/`obj/`/`node_modules/`. Never use `--no-verify`.
