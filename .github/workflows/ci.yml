@@ -67,6 +67,114 @@ jobs:
       - name: Build
         run: pnpm build
 
+  e2e:
+    name: E2E (Playwright)
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clubpass_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d clubpass_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            frontend/pnpm-lock.yaml
+            tests/e2e/pnpm-lock.yaml
+      - name: Build API
+        run: dotnet build backend/src/ClubRecruitment.API/ClubRecruitment.API.csproj --configuration Release
+      - name: Install & Build Web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5000
+        run: |
+          pnpm --dir frontend install --frozen-lockfile
+          pnpm --dir frontend build
+      - name: Install E2E dependencies & Chromium
+        run: |
+          pnpm --dir tests/e2e install --frozen-lockfile
+          pnpm --dir tests/e2e exec playwright install --with-deps chromium
+      - name: Start full stack & run 4-actor 2-round E2E
+        env:
+          ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=clubpass_e2e;Username=postgres;Password=postgres
+          Database__AutoMigrate: "true"
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://localhost:5000
+          Cors__AllowedOrigins: http://localhost:3000
+          NEXT_PUBLIC_API_URL: http://localhost:5000
+          E2E_BASE_URL: http://localhost:3000
+        run: |
+          set -euo pipefail
+          dotnet run --project backend/src/ClubRecruitment.API/ClubRecruitment.API.csproj --configuration Release --no-build --no-launch-profile > /tmp/api.log 2>&1 &
+          API_PID=$!
+          pnpm --dir frontend exec next start -p 3000 > /tmp/web.log 2>&1 &
+          WEB_PID=$!
+          trap 'kill $API_PID $WEB_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5000/health > /dev/null; then
+              echo "API is healthy."
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::API failed to become healthy within 60s"
+              cat /tmp/api.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000 > /dev/null; then
+              echo "Web is ready."
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "::error::Web failed to become ready within 60s"
+              cat /tmp/web.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          pnpm --dir tests/e2e exec playwright test two-round-flow.spec.ts
+      - name: Dump server logs on failure
+        if: failure()
+        run: |
+          echo "=== API LOG ==="
+          tail -n 120 /tmp/api.log || true
+          echo "=== WEB LOG ==="
+          tail -n 120 /tmp/web.log || true
+      - name: Upload Playwright report & traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
   ai-log-check:
     name: ai-log-check
     if: github.event_name == 'pull_request'
