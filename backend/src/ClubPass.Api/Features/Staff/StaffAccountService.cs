@@ -1,10 +1,14 @@
 using ClubPass.Api.Common;
 using ClubPass.Api.Infrastructure.Auth;
+using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ClubPass.Api.Features.Staff;
 
 public sealed class StaffAccountService(
+    AppDbContext db,
     UserManager<StaffUser> userManager,
     ClubAccessService access,
     JwtTokenService tokens,
@@ -20,29 +24,16 @@ public sealed class StaffAccountService(
     {
         var normalized = EmailAddress.Normalize(email);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var user = await userManager.FindByEmailAsync(normalized);
+        var user = await userManager.FindByEmailAsync(normalized) ?? await CreateAsync(normalized, name, now);
 
-        if (user is null)
-        {
-            user = new StaffUser
-            {
-                Id = Guid.CreateVersion7(),
-                UserName = normalized,
-                Email = normalized,
-                EmailConfirmed = true,
-                DisplayName = Clean(name),
-                CreatedAt = now
-            };
-            Ensure(await userManager.CreateAsync(user));
-        }
-        else if (Clean(name) is { } displayName)
-        {
-            user.DisplayName = displayName;
-        }
+        // Sign-in bookkeeping is written directly, not through UserManager.UpdateAsync: that call checks the
+        // concurrency stamp, so two sign-ins at the same moment would make one of them fail.
+        var displayName = Clean(name) ?? user.DisplayName;
+        await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(setters => setters
+            .SetProperty(u => u.LastLoginAt, now)
+            .SetProperty(u => u.DisplayName, displayName));
 
-        user.LastLoginAt = now;
-        Ensure(await userManager.UpdateAsync(user));
-        return (user, tokens.Issue(user.Id, normalized, user.DisplayName));
+        return (user, tokens.Issue(user.Id, normalized, displayName));
     }
 
     public async Task<MeResponse> GetMeAsync()
@@ -55,6 +46,44 @@ public sealed class StaffAccountService(
 
         // Club roles come from ClubUserPermission (T4); until then the list is empty.
         return new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), []);
+    }
+
+    /// <summary>
+    /// Creates the account. If a parallel first sign-in with the same Gmail created it a moment earlier
+    /// (Identity's duplicate check or the unique index catches it), use that account instead of failing.
+    /// </summary>
+    private async Task<StaffUser> CreateAsync(string email, string? name, DateTime now)
+    {
+        var user = new StaffUser
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            DisplayName = Clean(name),
+            CreatedAt = now
+        };
+
+        try
+        {
+            var result = await userManager.CreateAsync(user);
+            if (result.Succeeded)
+            {
+                return user;
+            }
+
+            if (!result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+            {
+                Ensure(result);
+            }
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.Entry(user).State = EntityState.Detached;
+        }
+
+        return await userManager.FindByEmailAsync(email)
+               ?? throw new InvalidOperationException("Staff account was neither created nor found.");
     }
 
     private static string? Clean(string? name) => string.IsNullOrWhiteSpace(name) ? null : name.Trim();

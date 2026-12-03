@@ -70,6 +70,18 @@ public sealed class StaffAccountTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Fact]
+    public async Task SignIn_ParallelFirstLogins_AllSucceedWithOneAccount()
+    {
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => _client.PostAsJsonAsync("/api/dev/login", new { email = "parallel@gmail.com" })));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Users.CountAsync(u => u.NormalizedEmail == "PARALLEL@GMAIL.COM"));
+    }
+
+    [Fact]
     public async Task Me_AfterAccountDeleted_RejectsTheStillValidToken()
     {
         var token = await LoginAsync("leaving@gmail.com");

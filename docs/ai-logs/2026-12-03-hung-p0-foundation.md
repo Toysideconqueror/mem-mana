@@ -16,8 +16,9 @@
 - **Time:** stored as `timestamp with time zone` (UTC). JSON input must carry an offset ("Z"/"+07:00") and is converted to UTC; output always ends in "Z". `AppTime` formats for display in `App:TimeZone` (Asia/Ho_Chi_Minh) for emails.
 - **Enums:** API and database both use UPPER_SNAKE text (`SCREENING`, `PUBLISHED`), via one JSON policy and one EF converter applied to every enum property.
 - **Auth foundation:** short-lived JWT (60 min) carrying only email/name; `ClubAccessService` reads rights on every request (SYSTEM_ADMIN from `Auth:SystemAdminEmails`; club roles from ClubUserPermission in T4), so revocation applies on the next request. `POST /api/dev/login` exists only in Development (controller removed from the app elsewhere; test proves 404 in Production). `Jwt:Key` is never committed: required outside Development, random per run in Development.
-- **Email:** `IEmailSender` + `LoggingEmailSender` (logs recipient/subject only, never the body, because bodies will contain access links). T19 adds EmailDelivery and the HTTP provider.
-- **Database:** two separate migrations as required: `AddClubs` (Clubs + 2 seeded clubs) and `AddRecruitmentCampaigns` (RecruitmentCampaigns with check `OpenAt < CloseAt`, CampaignRounds unique per campaign + round type, 1 published campaign open until 2027-03-31 with SCREENING and INTERVIEW). Read both: only those tables. Seeds use `HasData` (fixed ids, part of the migration).
+- **Email:** `IEmailSender.SendAsync(EmailMessage)` with `EmailType` (the 5 automatic emails) and `IdempotencyKey` fixed from P0, so T19 (EmailDelivery + HTTP provider) only swaps the implementation without touching callers in T8, T11, T14, T15, T18. `LoggingEmailSender` logs type, key, recipient and subject only, never the body (bodies will contain access links).
+- **Database:** two separate migrations as required: `AddClubs` (Clubs) and `AddRecruitmentCampaigns` (RecruitmentCampaigns with check `OpenAt < CloseAt`, CampaignRounds unique per campaign + round type). Read both: only those tables, **no data**.
+- **Demo data out of migrations (review fix):** `DemoDataSeeder` adds 2 clubs and 1 published campaign (open from yesterday for 60 days, SCREENING + INTERVIEW) on startup only when `Seed:DemoData` is true (default true in Development, `false` in `render.yaml`). Idempotent by slug/id. A first version used `HasData`, which put the rows in the migrations; Thiên Ý's review caught that it would have forced demo rows onto Neon, so the migrations were removed (never applied anywhere shared) and generated again.
 - **No auto-migrate in production:** `Database:AutoMigrate` is honored only in Development; `render.yaml` no longer sets it. Runbook step 1b: review, `dotnet ef migrations script`, `dotnet ef database update` against Neon by hand. `dotnet-ef` pinned in `backend/dotnet-tools.json`.
 - **CI:** builds `ClubPass.sln`, fails if the model changed without a migration (`has-pending-model-changes`), runs the tests against PostgreSQL 16. The `E2E (Playwright)` job is paused (`if: false`) because its spec targets the old API; re-enable at M4.
 - **Swagger:** OpenAPI at `/openapi/v1.json` (for openapi-typescript) + Swagger UI at `/swagger` with a Bearer scheme; on in Development, in other environments only with `Swagger__Enabled=true` (set in `render.yaml`).
@@ -39,11 +40,11 @@
 ```bash
 dotnet build backend/ClubPass.sln -c Release                      # Build succeeded, 0 warnings
 dotnet ef migrations has-pending-model-changes --project src/ClubPass.Api   # No changes since the last migration
-CLUBPASS_TEST_POSTGRES="Host=localhost;Port=5433;..." dotnet test backend/ClubPass.sln -c Release   # 18 passed
+CLUBPASS_TEST_POSTGRES="Host=localhost;Port=5433;..." dotnet test backend/ClubPass.sln -c Release   # 20 passed (incl. seeder idempotent, migrations contain no data)
 dotnet run (Development, port 5000)   # /health ok, /api/public/clubs → 2 clubs, /swagger 200, /api/dev/login → JWT
 docker build backend + run with ASPNETCORE_ENVIRONMENT=Production   # /health ok, /api/dev/login 404, /swagger 404
 ```
 Not done here: deploy to Render + Neon (needs the team's accounts); the runbook has the steps.
 
 ## 5. Human Review & Manual Corrections
-- Pending review (Duy or Thiên Ý, per the new plan).
+- Thiên Ý (review on PR #13) requested: seed out of migrations behind `Seed__DemoData`, and `EmailType` + `IdempotencyKey` in the email signature. Both done; runbook now says to start from a new Neon database/branch because the old schema is still there.

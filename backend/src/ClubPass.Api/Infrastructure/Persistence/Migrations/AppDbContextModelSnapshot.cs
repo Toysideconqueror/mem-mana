@@ -50,24 +50,6 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CampaignRounds", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("22222222-2222-2222-2222-222222222211"),
-                            CampaignId = new Guid("22222222-2222-2222-2222-222222222201"),
-                            Name = "Vòng 1: Xét hồ sơ",
-                            Order = 1,
-                            RoundType = "SCREENING"
-                        },
-                        new
-                        {
-                            Id = new Guid("22222222-2222-2222-2222-222222222212"),
-                            CampaignId = new Guid("22222222-2222-2222-2222-222222222201"),
-                            Name = "Vòng 2: Phỏng vấn",
-                            Order = 2,
-                            RoundType = "INTERVIEW"
-                        });
                 });
 
             modelBuilder.Entity("ClubPass.Api.Features.Campaigns.RecruitmentCampaign", b =>
@@ -117,20 +99,6 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_RecruitmentCampaigns_OpenBeforeClose", "\"OpenAt\" < \"CloseAt\"");
                         });
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("22222222-2222-2222-2222-222222222201"),
-                            CloseAt = new DateTime(2027, 3, 31, 16, 59, 59, 0, DateTimeKind.Utc),
-                            ClubId = new Guid("11111111-1111-1111-1111-111111111101"),
-                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
-                            OpenAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Status = "PUBLISHED",
-                            Title = "Tuyển thành viên CLB Truyền thông 2026",
-                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        });
                 });
 
             modelBuilder.Entity("ClubPass.Api.Features.Clubs.Club", b =>
@@ -169,26 +137,6 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Clubs", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("11111111-1111-1111-1111-111111111101"),
-                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Câu lạc bộ truyền thông và sáng tạo nội dung.",
-                            IsActive = true,
-                            Name = "CLB Truyền thông",
-                            Slug = "clb-truyen-thong"
-                        },
-                        new
-                        {
-                            Id = new Guid("11111111-1111-1111-1111-111111111102"),
-                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Câu lạc bộ lập trình và phát triển phần mềm.",
-                            IsActive = true,
-                            Name = "CLB Lập trình",
-                            Slug = "clb-lap-trinh"
-                        });
                 });
 
             modelBuilder.Entity("ClubPass.Api.Features.Staff.StaffUser", b =>

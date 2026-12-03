@@ -19,11 +19,15 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected virtual string Environment => "Development";
 
+    protected virtual bool SeedDemoData => true;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environment);
         builder.UseSetting("ConnectionStrings:DefaultConnection", _connectionString);
-        builder.UseSetting("Database:AutoMigrate", "false");
+        // Development: startup migrates the throwaway database and adds the demo data, as in local dev.
+        builder.UseSetting("Database:AutoMigrate", "true");
+        builder.UseSetting("Seed:DemoData", SeedDemoData ? "true" : "false");
         builder.UseSetting("Jwt:Key", "test-only-signing-key-that-is-long-enough-32b");
         builder.UseSetting("Auth:SystemAdminEmails", $" {SystemAdminEmail.ToUpperInvariant()} , other@clubpass.test");
     }
@@ -48,4 +52,6 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 public sealed class ProductionApiFactory : ApiFactory
 {
     protected override string Environment => "Production";
+
+    protected override bool SeedDemoData => false;
 }

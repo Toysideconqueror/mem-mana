@@ -94,7 +94,7 @@ public sealed class FoundationTests(ApiFactory factory) : IClassFixture<ApiFacto
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var campaign = await db.RecruitmentCampaigns.Include(c => c.Rounds)
-            .SingleAsync(c => c.Id == RecruitmentCampaignConfiguration.SeedCampaignId);
+            .SingleAsync(c => c.Id == DemoDataSeeder.OpenCampaignId);
 
         Assert.Equal(CampaignStatus.Published, campaign.Status);
         Assert.True(campaign.OpenAt < DateTime.UtcNow && DateTime.UtcNow < campaign.CloseAt);
@@ -115,7 +115,7 @@ public sealed class FoundationTests(ApiFactory factory) : IClassFixture<ApiFacto
         db.RecruitmentCampaigns.Add(new RecruitmentCampaign
         {
             Id = Guid.NewGuid(),
-            ClubId = ClubPass.Api.Features.Clubs.ClubConfiguration.CodingClubId,
+            ClubId = DemoDataSeeder.CodingClubId,
             Title = "Sai thời gian",
             OpenAt = now,
             CloseAt = now.AddDays(-1),
@@ -124,6 +124,20 @@ public sealed class FoundationTests(ApiFactory factory) : IClassFixture<ApiFacto
         });
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task DemoDataSeeder_IsIdempotent()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        await DemoDataSeeder.SeedAsync(db, TimeProvider.System);
+        await DemoDataSeeder.SeedAsync(db, TimeProvider.System);
+
+        Assert.Equal(2, await db.Clubs.CountAsync());
+        Assert.Equal(1, await db.RecruitmentCampaigns.CountAsync(c => c.Id == DemoDataSeeder.OpenCampaignId));
+        Assert.Equal(2, await db.CampaignRounds.CountAsync(r => r.CampaignId == DemoDataSeeder.OpenCampaignId));
     }
 
     internal static async Task<JsonElement> AssertErrorAsync(HttpResponseMessage response, HttpStatusCode status, string code)
@@ -144,6 +158,16 @@ public sealed class ProductionTests(ProductionApiFactory factory) : IClassFixtur
         var response = await factory.CreateClient().PostAsJsonAsync("/api/dev/login", new { email = "a@clubpass.test" });
 
         await FoundationTests.AssertErrorAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task Migrations_ContainNoDemoData()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(0, await db.Clubs.CountAsync());
+        Assert.Equal(0, await db.RecruitmentCampaigns.CountAsync());
     }
 
     [Fact]

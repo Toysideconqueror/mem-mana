@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
-
 namespace ClubPass.Api.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
@@ -59,20 +57,6 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         principalTable: "RecruitmentCampaigns",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.InsertData(
-                table: "RecruitmentCampaigns",
-                columns: new[] { "Id", "CloseAt", "ClubId", "CreatedAt", "CreatedBy", "Description", "OpenAt", "Status", "Title", "UpdatedAt" },
-                values: new object[] { new Guid("22222222-2222-2222-2222-222222222201"), new DateTime(2027, 3, 31, 16, 59, 59, 0, DateTimeKind.Utc), new Guid("11111111-1111-1111-1111-111111111101"), new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.", new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc), "PUBLISHED", "Tuyển thành viên CLB Truyền thông 2026", new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc) });
-
-            migrationBuilder.InsertData(
-                table: "CampaignRounds",
-                columns: new[] { "Id", "CampaignId", "Name", "Order", "RoundType" },
-                values: new object[,]
-                {
-                    { new Guid("22222222-2222-2222-2222-222222222211"), new Guid("22222222-2222-2222-2222-222222222201"), "Vòng 1: Xét hồ sơ", 1, "SCREENING" },
-                    { new Guid("22222222-2222-2222-2222-222222222212"), new Guid("22222222-2222-2222-2222-222222222201"), "Vòng 2: Phỏng vấn", 2, "INTERVIEW" }
                 });
 
             migrationBuilder.CreateIndex(
