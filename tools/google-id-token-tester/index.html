@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClubPass — T5 Google ID Token Tester</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #111827; background: #f8fafc; }
+    body { max-width: 860px; margin: 24px auto; padding: 0 16px 48px; }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    .sub { color: #475569; margin-top: 0; font-size: 0.92rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .banner-error { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; padding: 12px 14px; border-radius: 8px; margin-top: 12px; display: none; }
+    .banner-info { background: #eff6ff; border: 1px solid #3b82f6; color: #1e40af; padding: 10px 14px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; }
+    label { display: block; font-weight: 600; font-size: 0.88rem; margin-top: 10px; }
+    input[type="text"], textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 4px; }
+    textarea { min-height: 92px; resize: vertical; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    button { background: #0f172a; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-size: 0.88rem; cursor: pointer; }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; }
+    .status { font-weight: 700; font-size: 0.88rem; }
+    .ok { color: #15803d; }
+    .err { color: #b91c1c; }
+    #gsi-container { margin-top: 12px; min-height: 44px; }
+  </style>
+</head>
+<body>
+  <h1>ClubPass — Google ID Token Tester (T5 QA)</h1>
+  <p class="sub">Dùng Google Identity Services (scope mặc định <code>openid email profile</code>) lấy Google ID token thật để test <code>POST /api/auth/google</code> và <code>GET /api/me</code>.</p>
+
+  <div id="file-protocol-warning" class="banner-error">
+    <strong>Cảnh báo:</strong> Bạn đang mở file trực tiếp bằng <code>file://</code>. Google Identity Services từ chối origin <code>file://</code> (lỗi <code>origin_mismatch</code>).<br />
+    Hãy chạy qua HTTP tại <code>http://localhost:3000</code> bằng một trong hai lệnh:<br />
+    <code>npx serve tools/google-id-token-tester -l 3000</code> hoặc <code>python -m http.server 3000 --directory tools/google-id-token-tester</code>
+  </div>
+
+  <div class="banner-info">
+    Origin hiện tại: <code id="current-origin"></code> — Đảm bảo origin này đã nằm trong <strong>Authorized JavaScript origins</strong> của Google Cloud Console và <code>Cors__AllowedOrigins</code> của backend.
+  </div>
+
+  <div class="card">
+    <label for="client-id">Google OAuth 2.0 Web Client ID (<code>Google__ClientId</code>)</label>
+    <input id="client-id" type="text" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" />
+
+    <label for="api-url">ClubPass API Base URL (không có dấu <code>/</code> cuối)</label>
+    <input id="api-url" type="text" value="http://localhost:5000" />
+
+    <div class="row">
+      <button id="btn-init" type="button">1. Khởi tạo nút Google Sign-In</button>
+      <button id="btn-clear" type="button" class="secondary">Xóa cấu hình lưu tạm</button>
+    </div>
+    <div id="gsi-container"></div>
+  </div>
+
+  <div class="card">
+    <label for="id-token">Google ID Token (<code>credential</code> — dán vào Swagger <code>POST /api/auth/google</code>)</label>
+    <textarea id="id-token" readonly placeholder="Sau khi đăng nhập Google thành công, ID token sẽ hiện ở đây..."></textarea>
+    <div class="row">
+      <button id="btn-copy-id-token" type="button" disabled>Copy Google ID Token</button>
+      <button id="btn-auth-google" type="button" disabled>2. Gọi POST /api/auth/google</button>
+      <span id="token-expiry" class="status"></span>
+    </div>
+
+    <label>Decoded JWT Payload (chỉ để xem trước — chữ ký do backend xác minh)</label>
+    <pre id="decoded-payload">{}</pre>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-top: 0;">
+      <strong>Kết quả <code>POST /api/auth/google</code></strong>
+      <span id="auth-status" class="status"></span>
+    </div>
+    <pre id="auth-response">Chưa gọi.</pre>
+
+    <div class="row">
+      <button id="btn-copy-staff-jwt" type="button" disabled>Copy Staff JWT (cho Swagger Authorize)</button>
+      <button id="btn-call-me" type="button" disabled>3. Gọi GET /api/me</button>
+      <span id="me-status" class="status"></span>
+    </div>
+    <pre id="me-response">Chưa gọi.</pre>
+  </div>
+
+  <script>
+    const STORAGE_CLIENT_ID = 'clubpass_t5_google_client_id';
+    const STORAGE_API_URL = 'clubpass_t5_api_url';
+
+    const elOrigin = document.getElementById('current-origin');
+    const elFileWarn = document.getElementById('file-protocol-warning');
+    const elClientId = document.getElementById('client-id');
+    const elApiUrl = document.getElementById('api-url');
+    const elGsiContainer = document.getElementById('gsi-container');
+    const elIdToken = document.getElementById('id-token');
+    const elDecoded = document.getElementById('decoded-payload');
+    const elExpiry = document.getElementById('token-expiry');
+    const elAuthStatus = document.getElementById('auth-status');
+    const elAuthResponse = document.getElementById('auth-response');
+    const elMeStatus = document.getElementById('me-status');
+    const elMeResponse = document.getElementById('me-response');
+
+    const btnInit = document.getElementById('btn-init');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCopyIdToken = document.getElementById('btn-copy-id-token');
+    const btnAuthGoogle = document.getElementById('btn-auth-google');
+    const btnCopyStaffJwt = document.getElementById('btn-copy-staff-jwt');
+    const btnCallMe = document.getElementById('btn-call-me');
+
+    let latestIdToken = '';
+    let latestStaffJwt = '';
+
+    elOrigin.textContent = window.location.origin || window.location.protocol;
+    if (window.location.protocol === 'file:') {
+      elFileWarn.style.display = 'block';
+    }
+
+    elClientId.value = localStorage.getItem(STORAGE_CLIENT_ID) || '';
+    elApiUrl.value = localStorage.getItem(STORAGE_API_URL) || 'http://localhost:5000';
+
+    function decodeJwtPayload(jwt) {
+      const parts = jwt.split('.');
+      if (parts.length < 2) throw new Error('JWT không hợp lệ');
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const binary = atob(padded);
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function normalizeBaseUrl(raw) {
+      return (raw || '').trim().replace(/\/+$/, '');
+    }
+
+    function resetAuthResults() {
+      latestStaffJwt = '';
+      elAuthStatus.textContent = '';
+      elAuthStatus.className = 'status';
+      elAuthResponse.textContent = 'Chưa gọi.';
+      elMeStatus.textContent = '';
+      elMeStatus.className = 'status';
+      elMeResponse.textContent = 'Chưa gọi.';
+      btnCopyStaffJwt.disabled = true;
+      btnCallMe.disabled = true;
+    }
+
+    async function copyText(text, buttonEl, defaultLabel, successLabel) {
+      if (!text) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(temp);
+          if (!ok) throw new Error('execCommand copy failed');
+        }
+        buttonEl.textContent = successLabel;
+        setTimeout(() => { buttonEl.textContent = defaultLabel; }, 1500);
+      } catch (err) {
+        buttonEl.textContent = 'Copy thất bại — hãy copy thủ công';
+        setTimeout(() => { buttonEl.textContent = defaultLabel; }, 2200);
+      }
+    }
+
+    function handleCredentialResponse(response) {
+      resetAuthResults();
+      latestIdToken = (response && response.credential) ? response.credential : '';
+      elIdToken.value = latestIdToken;
+      btnCopyIdToken.disabled = !latestIdToken;
+      btnAuthGoogle.disabled = !latestIdToken;
+      elExpiry.textContent = '';
+      elExpiry.className = 'status';
+
+      if (!latestIdToken) {
+        elDecoded.textContent = '{}';
+        return;
+      }
+
+      try {
+        const payload = decodeJwtPayload(latestIdToken);
+        const preview = {
+          email: payload.email,
+          email_verified: payload.email_verified,
+          name: payload.name,
+          sub: payload.sub,
+          aud: payload.aud,
+          iss: payload.iss,
+          exp_local: payload.exp ? new Date(payload.exp * 1000).toLocaleString('vi-VN') : null
+        };
+        elDecoded.textContent = JSON.stringify(preview, null, 2);
+        if (payload.exp) {
+          const minsLeft = Math.max(0, Math.round((payload.exp * 1000 - Date.now()) / 60000));
+          elExpiry.textContent = `Còn hạn ~${minsLeft} phút`;
+          elExpiry.className = 'status ok';
+        }
+      } catch (err) {
+        elExpiry.textContent = 'Token không giải mã được';
+        elExpiry.className = 'status err';
+        elDecoded.textContent = `Không giải mã được payload: ${err.message}`;
+      }
+    }
+
+    btnInit.addEventListener('click', () => {
+      const clientId = elClientId.value.trim();
+      const apiUrl = normalizeBaseUrl(elApiUrl.value);
+      if (!clientId) {
+        alert('Vui lòng nhập Google OAuth Client ID.');
+        return;
+      }
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        alert('Chưa tải xong Google Identity Services SDK (kiểm tra kết nối mạng).');
+        return;
+      }
+      localStorage.setItem(STORAGE_CLIENT_ID, clientId);
+      localStorage.setItem(STORAGE_API_URL, apiUrl);
+
+      elGsiContainer.innerHTML = '';
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredentialResponse,
+        ux_mode: 'popup'
+      });
+      window.google.accounts.id.renderButton(elGsiContainer, {
+        theme: 'outline',
+        size: 'large',
+        text: 'signin_with',
+        width: 320
+      });
+    });
+
+    btnClear.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_CLIENT_ID);
+      localStorage.removeItem(STORAGE_API_URL);
+      elClientId.value = '';
+      elApiUrl.value = 'http://localhost:5000';
+      elGsiContainer.innerHTML = '';
+      latestIdToken = '';
+      elIdToken.value = '';
+      elDecoded.textContent = '{}';
+      elExpiry.textContent = '';
+      elExpiry.className = 'status';
+      btnCopyIdToken.disabled = true;
+      btnAuthGoogle.disabled = true;
+      resetAuthResults();
+    });
+
+    btnCopyIdToken.addEventListener('click', () =>
+      copyText(latestIdToken, btnCopyIdToken, 'Copy Google ID Token', 'Đã copy ID Token!'));
+
+    btnCopyStaffJwt.addEventListener('click', () =>
+      copyText(latestStaffJwt, btnCopyStaffJwt, 'Copy Staff JWT (cho Swagger Authorize)', 'Đã copy Staff JWT!'));
+
+    btnAuthGoogle.addEventListener('click', async () => {
+      const apiUrl = normalizeBaseUrl(elApiUrl.value);
+      localStorage.setItem(STORAGE_API_URL, apiUrl);
+      elAuthStatus.textContent = 'Đang gọi...';
+      elAuthStatus.className = 'status';
+      latestStaffJwt = '';
+      btnCopyStaffJwt.disabled = true;
+      btnCallMe.disabled = true;
+
+      try {
+        const res = await fetch(`${apiUrl}/api/auth/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: latestIdToken })
+        });
+        const text = await res.text();
+        let parsed = text;
+        try { parsed = JSON.parse(text); } catch (_) { /* keep raw text */ }
+
+        elAuthStatus.textContent = `HTTP ${res.status} ${res.statusText}`;
+        elAuthStatus.className = res.ok ? 'status ok' : 'status err';
+        elAuthResponse.textContent = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
+
+        if (res.ok && parsed && typeof parsed === 'object') {
+          latestStaffJwt = parsed.accessToken || parsed.token || '';
+          btnCopyStaffJwt.disabled = !latestStaffJwt;
+          btnCallMe.disabled = !latestStaffJwt;
+        }
+      } catch (err) {
+        elAuthStatus.textContent = 'Lỗi mạng / CORS';
+        elAuthStatus.className = 'status err';
+        elAuthResponse.textContent = `${err.message}\n\nKiểm tra:\n1. Backend đang chạy tại ${apiUrl}\n2. Cors__AllowedOrigins đã bao gồm ${window.location.origin}`;
+      }
+    });
+
+    btnCallMe.addEventListener('click', async () => {
+      const apiUrl = normalizeBaseUrl(elApiUrl.value);
+      elMeStatus.textContent = 'Đang gọi...';
+      elMeStatus.className = 'status';
+      try {
+        const res = await fetch(`${apiUrl}/api/me`, {
+          headers: { 'Authorization': `Bearer ${latestStaffJwt}` }
+        });
+        const text = await res.text();
+        let parsed = text;
+        try { parsed = JSON.parse(text); } catch (_) { /* keep raw text */ }
+
+        elMeStatus.textContent = `HTTP ${res.status} ${res.statusText}`;
+        elMeStatus.className = res.ok ? 'status ok' : 'status err';
+        elMeResponse.textContent = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
+      } catch (err) {
+        elMeStatus.textContent = 'Lỗi mạng / CORS';
+        elMeStatus.className = 'status err';
+        elMeResponse.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
