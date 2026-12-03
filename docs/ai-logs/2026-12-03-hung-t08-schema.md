@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng
-- **Branch / PR:** `feat/hung-t08-schema` / PR pending (stacked on #13 P0 and #14 T3)
+- **Branch / PR:** `feat/hung-t08-schema` / PR #15 (stacked on #13 P0 and #14 T3)
 - **Task Reference:** T8 schema PR — `Application` entity + migration `AddApplications` (the submit API comes in the next PR)
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
