@@ -2,6 +2,8 @@ using System.Text.Json;
 using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.Clubs;
+using ClubPass.Api.Features.Screening;
+using ClubPass.Api.Features.Slots;
 using ClubPass.Api.Features.Staff;
 using ClubPass.Api.Features.StaffPermissions;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -23,6 +25,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<ApplicationAccessToken> ApplicationAccessTokens => Set<ApplicationAccessToken>();
     public DbSet<ClubUserPermission> ClubUserPermissions => Set<ClubUserPermission>();
+    public DbSet<InterviewSlot> InterviewSlots => Set<InterviewSlot>();
+    public DbSet<RoundResult> RoundResults => Set<RoundResult>();
+    public DbSet<RoundResultHistory> RoundResultHistories => Set<RoundResultHistory>();
+    public DbSet<InterviewInvitation> InterviewInvitations => Set<InterviewInvitation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

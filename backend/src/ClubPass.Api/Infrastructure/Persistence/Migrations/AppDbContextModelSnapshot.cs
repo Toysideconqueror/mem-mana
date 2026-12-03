@@ -239,6 +239,234 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("Clubs", (string)null);
                 });
 
+            modelBuilder.Entity("ClubPass.Api.Features.Screening.InterviewInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("BookingDeadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<Guid>("RoundResultId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("RoundResultId")
+                        .IsUnique();
+
+                    b.ToTable("InterviewInvitations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InterviewInvitations_DeadlineAfterCreated", "\"BookingDeadline\" > \"CreatedAt\"");
+
+                            t.HasCheckConstraint("CK_InterviewInvitations_RevokeAudit", "(\"Status\" = 'ACTIVE' AND \"RevokedAt\" IS NULL AND \"RevokedBy\" IS NULL) OR (\"Status\" = 'REVOKED' AND \"RevokedAt\" IS NOT NULL AND \"RevokedBy\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Screening.RoundResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DecidedBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PublishedBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("RoundType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId", "RoundType")
+                        .IsUnique();
+
+                    b.ToTable("RoundResults", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RoundResults_Decided", "(\"DecidedAt\" IS NULL) = (\"DecidedBy\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RoundResults_Publication", "(NOT \"IsPublished\" AND \"PublishedAt\" IS NULL AND \"PublishedBy\" IS NULL) OR (\"IsPublished\" AND \"PublishedAt\" IS NOT NULL AND \"PublishedBy\" IS NOT NULL AND \"Decision\" <> 'PENDING')");
+                        });
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Screening.RoundResultHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("NewDecision")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("OldDecision")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("RoundResultId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoundResultId", "ChangedAt");
+
+                    b.ToTable("RoundResultHistories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RoundResultHistories_Changed", "\"OldDecision\" <> \"NewDecision\"");
+
+                            t.HasCheckConstraint("CK_RoundResultHistories_Reason", "btrim(\"Reason\") <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Slots.InterviewSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CancelledBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTime>("EndAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("MeetUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("StartAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId", "Status", "StartAt");
+
+                    b.ToTable("InterviewSlots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InterviewSlots_CancelAudit", "(\"Status\" = 'ACTIVE' AND \"CancelledAt\" IS NULL AND \"CancelledBy\" IS NULL) OR (\"Status\" = 'CANCELLED' AND \"CancelledAt\" IS NOT NULL AND \"CancelledBy\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_InterviewSlots_CapacityPositive", "\"Capacity\" > 0");
+
+                            t.HasCheckConstraint("CK_InterviewSlots_ModeDetails", "(\"Mode\" = 'IN_PERSON' AND \"Location\" IS NOT NULL AND btrim(\"Location\") <> '') OR (\"Mode\" = 'ONLINE' AND \"MeetUrl\" IS NOT NULL AND \"MeetUrl\" LIKE 'https://%')");
+
+                            t.HasCheckConstraint("CK_InterviewSlots_StartBeforeEnd", "\"StartAt\" < \"EndAt\"");
+                        });
+                });
+
             modelBuilder.Entity("ClubPass.Api.Features.Staff.StaffUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -479,6 +707,58 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Screening.InterviewInvitation", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Applications.Application", "Application")
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClubPass.Api.Features.Screening.RoundResult", "RoundResult")
+                        .WithMany()
+                        .HasForeignKey("RoundResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+
+                    b.Navigation("RoundResult");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Screening.RoundResult", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Applications.Application", "Application")
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Screening.RoundResultHistory", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Screening.RoundResult", "RoundResult")
+                        .WithMany()
+                        .HasForeignKey("RoundResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RoundResult");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Slots.InterviewSlot", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Campaigns.RecruitmentCampaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
                 });
 
             modelBuilder.Entity("ClubPass.Api.Features.StaffPermissions.ClubUserPermission", b =>

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ClubPass.Api.Common;
+using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Auth;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -84,11 +86,26 @@ public sealed class StaffAccountService(
         return await GetMeAsync(user);
     }
 
-    public Task<MeResponse> GetMeAsync(StaffUser user)
+    public async Task<MeResponse> GetMeAsync(StaffUser user)
     {
         var email = user.Email!;
-        // Club roles come from ClubUserPermission (T4); until then the list is empty.
-        return Task.FromResult(new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), []));
+        // Club roles are the caller's ACTIVE ClubUserPermission rows (T4), read again on every call.
+        var grants = await db.ClubUserPermissions.AsNoTracking()
+            .Where(permission => permission.Email == email && permission.Status == PermissionStatus.Active)
+            .Select(permission => new { permission.ClubId, ClubName = permission.Club.Name, permission.Role })
+            .ToListAsync();
+        var clubs = grants
+            .GroupBy(grant => (grant.ClubId, grant.ClubName))
+            .OrderBy(club => club.Key.ClubName, StringComparer.Ordinal)
+            .ThenBy(club => club.Key.ClubId)
+            .Select(club => new MeClubResponse(club.Key.ClubId, club.Key.ClubName, club
+                .Select(grant => grant.Role)
+                .Order()
+                .Select(role => JsonNamingPolicy.SnakeCaseUpper.ConvertName(role.ToString()))
+                .ToList()))
+            .ToList();
+
+        return new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), clubs);
     }
 
     /// <summary>

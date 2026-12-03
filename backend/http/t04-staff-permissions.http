@@ -1,0 +1,253 @@
+# ====================================================================================================
+# ClubPass API — T4 Staff Permissions (Phân quyền staff CLB)
+#
+# Mục đích:
+#   Kiểm thử toàn bộ luồng phân quyền staff CLB (CLUB_MANAGER, RECRUITER, INTERVIEWER),
+#   kiểm tra /api/me, revoke idempotent, hiệu lực revoke tức thì và re-grant sau khi revoke.
+#
+# Cách chạy:
+#   1. Khởi chạy ClubPass API ở môi trường Development (ASPNETCORE_ENVIRONMENT=Development)
+#      với biến môi trường Auth__SystemAdminEmails chứa đúng giá trị @adminEmail bên dưới.
+#   2. Mở file này bằng extension VS Code REST Client (humao.rest-client).
+#   3. Chạy tuần tự từng request từ trên xuống dưới (nhấn "Send Request") vì các request sau
+#      tái sử dụng token, clubId và permissionId từ response của các request trước.
+#   4. Chạy trên database mới (demo seed): chạy lại lần hai thì 4.1 trả 409 vì bước 10 đã cấp lại quyền.
+# ====================================================================================================
+
+@baseUrl = http://localhost:5000
+# Bắt buộc khớp với biến môi trường Auth__SystemAdminEmails khi chạy API (Development)
+@adminEmail = admin@clubpass.local
+@managerEmail = manager.t04@gmail.com
+@recruiterEmail = recruiter.t04@gmail.com
+@interviewerEmail = interviewer.t04@gmail.com
+@outsiderEmail = outsider.t04@gmail.com
+@clubId = {{clubs.response.body.$[0].id}}
+@otherClubId = {{clubs.response.body.$[1].id}}
+
+### 1.1. Đăng nhập System Admin (Development only)
+# Kỳ vọng: 200 OK (accessToken, isSystemAdmin = true)
+# @name adminLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "name": "System Admin T04"
+}
+
+### 1.2. Đăng nhập user sẽ được cấp quyền CLUB_MANAGER
+# Kỳ vọng: 200 OK (accessToken, isSystemAdmin = false)
+# @name managerLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}",
+  "name": "Club Manager T04"
+}
+
+### 1.3. Đăng nhập user sẽ được cấp quyền RECRUITER
+# Kỳ vọng: 200 OK (accessToken, isSystemAdmin = false)
+# @name recruiterLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}",
+  "name": "Recruiter T04"
+}
+
+### 1.4. Đăng nhập outsider (không có quyền trong CLB nào)
+# Kỳ vọng: 200 OK (accessToken, isSystemAdmin = false)
+# @name outsiderLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{outsiderEmail}}",
+  "name": "Outsider T04"
+}
+
+### 1.5. Lấy danh sách CLB công khai để lấy @clubId và @otherClubId (2 seeded clubs)
+# Kỳ vọng: 200 OK (mảng >= 2 clubs với id, slug, name, description, logoUrl)
+# @name clubs
+GET {{baseUrl}}/api/public/clubs
+
+### 2. Gọi endpoint bảo vệ khi không có Bearer token
+# Kỳ vọng: 401 UNAUTHORIZED
+GET {{baseUrl}}/api/clubs/{{clubId}}/staff
+
+### 3. Outsider (không phải SYSTEM_ADMIN) thử cấp quyền CLUB_MANAGER
+# Kỳ vọng: 403 SYSTEM_ADMIN_REQUIRED
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{outsiderLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 4.1. System Admin cấp quyền CLUB_MANAGER cho manager ở club đầu tiên
+# Kỳ vọng: 201 Created (role = CLUB_MANAGER, status = ACTIVE, timestamps ISO UTC dạng Z)
+# @name grantManager
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 4.2. System Admin cấp lại đúng quyền CLUB_MANAGER đang ACTIVE (trùng lặp)
+# Kỳ vọng: 409 PERMISSION_ALREADY_GRANTED
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 4.3. System Admin cấp quyền CLUB_MANAGER cho clubId không tồn tại
+# Kỳ vọng: 404 CLUB_NOT_FOUND
+POST {{baseUrl}}/api/admin/clubs/00000000-0000-0000-0000-000000000000/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 4.4. System Admin cấp quyền CLUB_MANAGER với email sai định dạng
+# Ghi chú: email có khoảng trắng như "a b@gmail.com" cũng cho kết quả tương tự.
+# Kỳ vọng: 400 VALIDATION_ERROR
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "khong-phai-email"
+}
+
+### 5.1. Club Manager cấp quyền RECRUITER trong CLB của mình
+# Kỳ vọng: 201 Created (role = RECRUITER, status = ACTIVE)
+# @name grantRecruiter
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}",
+  "role": "RECRUITER"
+}
+
+### 5.2. Club Manager cấp trùng quyền RECRUITER đang ACTIVE
+# Kỳ vọng: 409 PERMISSION_ALREADY_GRANTED
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}",
+  "role": "RECRUITER"
+}
+
+### 5.3. Club Manager cấp quyền INTERVIEWER trong CLB của mình
+# Kỳ vọng: 201 Created (role = INTERVIEWER, status = ACTIVE)
+# @name grantInterviewer
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{interviewerEmail}}",
+  "role": "INTERVIEWER"
+}
+
+### 5.4. Club Manager thử cấp role CLUB_MANAGER qua endpoint staff (không hợp lệ)
+# Kỳ vọng: 400 VALIDATION_ERROR
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{outsiderEmail}}",
+  "role": "CLUB_MANAGER"
+}
+
+### 5.5. Club Manager thử cấp quyền staff ở CLB khác (@otherClubId)
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+POST {{baseUrl}}/api/clubs/{{otherClubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{outsiderEmail}}",
+  "role": "RECRUITER"
+}
+
+### 6.1. Recruiter thử xem danh sách staff của CLB (chỉ SYSTEM_ADMIN hoặc CLUB_MANAGER)
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+GET {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{recruiterLogin.response.body.accessToken}}
+
+### 6.2. Club Manager xem toàn bộ danh sách staff của CLB mình
+# Kỳ vọng: 200 OK (mảng permissions của club)
+GET {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 6.3. Club Manager lọc danh sách staff theo status=ACTIVE
+# Kỳ vọng: 200 OK (chỉ chứa các permission có status = ACTIVE)
+GET {{baseUrl}}/api/clubs/{{clubId}}/staff?status=ACTIVE
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 7. Club Manager gọi /api/me để kiểm tra danh sách CLB và roles đang ACTIVE
+# Kỳ vọng: 200 OK (clubs chứa @clubId với roles gồm "CLUB_MANAGER")
+GET {{baseUrl}}/api/me
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 8.1. Club Manager thu hồi (revoke) quyền RECRUITER trong CLB mình
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/staff-permissions/{{grantRecruiter.response.body.id}}/revoke
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 8.2. Club Manager gọi revoke lại cùng permission đã REVOKED (idempotent)
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/staff-permissions/{{grantRecruiter.response.body.id}}/revoke
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 8.3. Club Manager lọc danh sách staff theo status=REVOKED để xác nhận vừa thu hồi
+# Kỳ vọng: 200 OK (chứa permission của recruiter với status = REVOKED, revokedAt dạng Z)
+GET {{baseUrl}}/api/clubs/{{clubId}}/staff?status=REVOKED
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 8.4. Club Manager thử revoke một CLUB_MANAGER (chỉ SYSTEM_ADMIN được phép)
+# Kỳ vọng: 403 SYSTEM_ADMIN_REQUIRED
+POST {{baseUrl}}/api/staff-permissions/{{grantManager.response.body.id}}/revoke
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 8.5. Thử revoke permissionId không tồn tại
+# Kỳ vọng: 404 PERMISSION_NOT_FOUND
+POST {{baseUrl}}/api/staff-permissions/00000000-0000-0000-0000-000000000000/revoke
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+
+### 9.1. System Admin revoke quyền CLUB_MANAGER của manager
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/staff-permissions/{{grantManager.response.body.id}}/revoke
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+
+### 9.2. Hiệu lực revoke tức thì: dùng LẠI đúng manager token cũ để xem danh sách staff
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+GET {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 10. Re-grant sau khi revoke: System Admin cấp lại quyền CLUB_MANAGER cho cùng email
+# Kỳ vọng: 201 Created (permission mới với status = ACTIVE)
+# @name regrantManager
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}

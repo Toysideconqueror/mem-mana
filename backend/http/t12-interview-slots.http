@@ -1,0 +1,305 @@
+# ====================================================================================================
+# ClubPass API — T12 Interview Slots (Quản lý khung giờ phỏng vấn)
+#
+# Mục đích:
+#   Kiểm thử toàn bộ luồng tạo, liệt kê, lọc trạng thái, cập nhật và hủy khung giờ phỏng vấn
+#   (IN_PERSON / ONLINE), kiểm tra phân quyền theo vai trò và các ràng buộc dữ liệu đầu vào.
+#
+# Cách chạy:
+#   1. Khởi chạy ClubPass API ở môi trường Development (ASPNETCORE_ENVIRONMENT=Development)
+#      với biến môi trường Auth__SystemAdminEmails chứa đúng giá trị @adminEmail bên dưới.
+#   2. Sao chép @campaignId và @clubId của đợt tuyển demo từ database hoặc Swagger vào biến bên dưới.
+#   3. Mở file này bằng extension VS Code REST Client (humao.rest-client).
+#   4. Chạy tuần tự từng request từ trên xuống dưới (nhấn "Send Request") vì các request sau
+#      tái sử dụng accessToken và slotId từ response của các request trước.
+#
+# Lưu ý quan trọng:
+#   - Cần chạy trên database mới (demo seed); chạy lại lần hai có thể gặp 409 khi cấp quyền.
+#   - Các mốc thời gian startAt/endAt phải ở tương lai so với thời điểm chạy kiểm thử (có múi giờ
+#     Z hoặc +07:00); nếu chạy sau ngày 2026-12-20 hãy cập nhật lại ngày sang tương lai.
+#   - Cấu trúc Slot JSON: { id, campaignId, startAt, endAt, capacity, mode, location, meetUrl,
+#     note, status, createdBy, createdAt, updatedAt, cancelledBy, cancelledAt } (mốc giờ kết thúc Z).
+#   - Mọi lỗi trả về dạng { code, message, details }.
+# ====================================================================================================
+
+@baseUrl = http://localhost:5000
+# Bắt buộc khớp với biến môi trường Auth__SystemAdminEmails khi chạy API (Development)
+@adminEmail = admin@clubpass.local
+@managerEmail = manager.t12@gmail.com
+@recruiterEmail = recruiter.t12@gmail.com
+@interviewerEmail = interviewer.t12@gmail.com
+# Sao chép id đợt tuyển demo từ database hoặc Swagger rồi dán vào @campaignId bên dưới
+@campaignId = <dán id đợt tuyển demo>
+# Sao chép id CLB của đợt tuyển demo trên từ database hoặc Swagger rồi dán vào @clubId bên dưới
+@clubId = <dán id CLB của đợt tuyển demo>
+
+### 1.1. Đăng nhập System Admin (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name adminLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}"
+}
+
+### 1.2. System Admin cấp quyền CLUB_MANAGER cho manager ở CLB của đợt tuyển
+# Kỳ vọng: 201 Created (role = CLUB_MANAGER, status = ACTIVE)
+# @name grantManager
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 1.3. Đăng nhập Club Manager để lấy accessToken
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name managerLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 1.4. Club Manager cấp quyền RECRUITER trong CLB
+# Kỳ vọng: 201 Created (role = RECRUITER, status = ACTIVE)
+# @name grantRecruiter
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}",
+  "role": "RECRUITER"
+}
+
+### 1.5. Club Manager cấp quyền INTERVIEWER trong CLB
+# Kỳ vọng: 201 Created (role = INTERVIEWER, status = ACTIVE)
+# @name grantInterviewer
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{interviewerEmail}}",
+  "role": "INTERVIEWER"
+}
+
+### 1.6. Đăng nhập Recruiter để lấy accessToken
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name recruiterLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}"
+}
+
+### 1.7. Đăng nhập Interviewer để lấy accessToken
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name interviewerLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{interviewerEmail}}"
+}
+
+### 2. Gọi endpoint bảo vệ khi không có Bearer token
+# Kỳ vọng: 401 UNAUTHORIZED
+GET {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+
+### 3. Recruiter thử tạo khung giờ phỏng vấn (chỉ SYSTEM_ADMIN hoặc CLUB_MANAGER)
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{recruiterLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T02:00:00Z",
+  "endAt": "2026-12-20T02:30:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng A101",
+  "meetUrl": null,
+  "note": "Recruiter không có quyền tạo khung giờ"
+}
+
+### 4.1. Club Manager tạo khung giờ phỏng vấn trực tiếp (IN_PERSON)
+# Ghi chú: Nếu đợt tuyển đã bị hủy (CANCELLED), endpoint tạo slot sẽ trả về 409 CAMPAIGN_CANCELLED.
+# Kỳ vọng: 201 Created (mode = IN_PERSON, status = ACTIVE, các mốc thời gian dạng Z)
+# @name createInPerson
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T02:00:00Z",
+  "endAt": "2026-12-20T02:30:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng A101",
+  "meetUrl": null,
+  "note": "Phỏng vấn trực tiếp tại phòng A101"
+}
+
+### 4.2. Club Manager tạo khung giờ phỏng vấn trực tuyến (ONLINE)
+# Ghi chú: Hỗ trợ offset +07:00; response chuẩn hóa startAt/endAt về UTC kết thúc bằng Z.
+# Kỳ vọng: 201 Created (mode = ONLINE, status = ACTIVE, meetUrl bắt đầu bằng https://)
+# @name createOnline
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T10:00:00+07:00",
+  "endAt": "2026-12-20T10:30:00+07:00",
+  "capacity": 4,
+  "mode": "ONLINE",
+  "location": null,
+  "meetUrl": "https://meet.google.com/abc-defg-hij",
+  "note": "Phỏng vấn trực tuyến qua Google Meet"
+}
+
+### 5.1. Validation: tạo slot với startAt >= endAt
+# Ghi chú: Các lỗi startAt ở quá khứ hoặc capacity <= 0 cũng trả về 400 VALIDATION_ERROR.
+# Kỳ vọng: 400 VALIDATION_ERROR
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T04:30:00Z",
+  "endAt": "2026-12-20T04:00:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng A102",
+  "meetUrl": null,
+  "note": "Thời gian bắt đầu sau thời gian kết thúc"
+}
+
+### 5.2. Validation: tạo slot IN_PERSON nhưng thiếu location
+# Ghi chú: Giá trị mode khác IN_PERSON/ONLINE cũng trả về 400 VALIDATION_ERROR.
+# Kỳ vọng: 400 VALIDATION_ERROR
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T05:00:00Z",
+  "endAt": "2026-12-20T05:30:00Z",
+  "capacity": 2,
+  "mode": "IN_PERSON",
+  "location": null,
+  "meetUrl": null,
+  "note": "Thiếu địa điểm cho buổi phỏng vấn trực tiếp"
+}
+
+### 5.3. Validation: tạo slot ONLINE với meetUrl không bắt đầu bằng https://
+# Ghi chú: Slot ONLINE thiếu meetUrl (null/rỗng) cũng trả về 400 VALIDATION_ERROR.
+# Kỳ vọng: 400 VALIDATION_ERROR
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T06:00:00Z",
+  "endAt": "2026-12-20T06:30:00Z",
+  "capacity": 2,
+  "mode": "ONLINE",
+  "location": null,
+  "meetUrl": "http://meet.google.com/abc-defg-hij",
+  "note": "Liên kết không dùng giao thức https://"
+}
+
+### 6. Tạo slot cho campaignId không tồn tại
+# Kỳ vọng: 404 CAMPAIGN_NOT_FOUND
+POST {{baseUrl}}/api/campaigns/00000000-0000-0000-0000-000000000000/slots
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T07:00:00Z",
+  "endAt": "2026-12-20T07:30:00Z",
+  "capacity": 3,
+  "mode": "IN_PERSON",
+  "location": "Phòng A103",
+  "meetUrl": null,
+  "note": "Kiểm thử đợt tuyển không tồn tại"
+}
+
+### 7.1. Recruiter xem danh sách khung giờ phỏng vấn của đợt tuyển
+# Kỳ vọng: 200 OK (mảng slots sắp xếp theo startAt tăng dần: createInPerson trước createOnline)
+GET {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{recruiterLogin.response.body.accessToken}}
+
+### 7.2. Interviewer thử xem danh sách khung giờ phỏng vấn (không có quyền)
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+GET {{baseUrl}}/api/campaigns/{{campaignId}}/slots
+Authorization: Bearer {{interviewerLogin.response.body.accessToken}}
+
+### 8.1. Club Manager cập nhật slot createInPerson (thay thế toàn bộ, tăng capacity lên 5)
+# Kỳ vọng: 200 OK (capacity = 5, status = ACTIVE, updatedAt dạng Z)
+PUT {{baseUrl}}/api/slots/{{createInPerson.response.body.id}}
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T02:00:00Z",
+  "endAt": "2026-12-20T02:30:00Z",
+  "capacity": 5,
+  "mode": "IN_PERSON",
+  "location": "Phòng A101",
+  "meetUrl": null,
+  "note": "Đã tăng sức chứa phòng A101 lên 5 ứng viên"
+}
+
+### 8.2. Thử cập nhật slotId không tồn tại
+# Kỳ vọng: 404 SLOT_NOT_FOUND
+PUT {{baseUrl}}/api/slots/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T08:00:00Z",
+  "endAt": "2026-12-20T08:30:00Z",
+  "capacity": 5,
+  "mode": "IN_PERSON",
+  "location": "Phòng A104",
+  "meetUrl": null,
+  "note": "Kiểm thử slot không tồn tại"
+}
+
+### 9.1. Club Manager hủy khung giờ phỏng vấn createOnline
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/slots/{{createOnline.response.body.id}}/cancel
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 9.2. Club Manager gọi hủy lại cùng slot createOnline đã CANCELLED (idempotent)
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/slots/{{createOnline.response.body.id}}/cancel
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+
+### 9.3. Club Manager thử cập nhật slot createOnline đã bị hủy
+# Kỳ vọng: 409 SLOT_CANCELLED
+PUT {{baseUrl}}/api/slots/{{createOnline.response.body.id}}
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "startAt": "2026-12-20T03:00:00Z",
+  "endAt": "2026-12-20T03:30:00Z",
+  "capacity": 6,
+  "mode": "ONLINE",
+  "location": null,
+  "meetUrl": "https://meet.google.com/abc-defg-hij",
+  "note": "Thử cập nhật slot đã bị hủy"
+}
+
+### 9.4. Lọc danh sách khung giờ phỏng vấn theo status=CANCELLED
+# Kỳ vọng: 200 OK (chỉ chứa slot createOnline với status = CANCELLED, cancelledBy, cancelledAt dạng Z)
+GET {{baseUrl}}/api/campaigns/{{campaignId}}/slots?status=CANCELLED
+Authorization: Bearer {{managerLogin.response.body.accessToken}}
