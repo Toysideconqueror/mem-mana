@@ -1,5 +1,6 @@
 using ClubPass.Api.Common;
 using ClubPass.Api.Features.Applications;
+using ClubPass.Api.Features.Bookings;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Persistence;
@@ -11,11 +12,13 @@ namespace ClubPass.Api.Features.Slots;
 /// T12: CLUB_MANAGER (or SYSTEM_ADMIN) creates, edits and soft-cancels interview slots of a campaign of their
 /// club; RECRUITER can list them. Rights are read from the database on every request (ClubAccessService).
 /// </summary>
-public sealed class InterviewSlotService(AppDbContext db, ClubAccessService access, TimeProvider timeProvider)
+public sealed class InterviewSlotService(
+    AppDbContext db, ClubAccessService access, BookingService bookings, TimeProvider timeProvider)
 {
     public const string SlotNotFound = "SLOT_NOT_FOUND";
     public const string SlotCancelled = "SLOT_CANCELLED";
     public const string CampaignCancelled = "CAMPAIGN_CANCELLED";
+    public const string CapacityBelowBookings = "SLOT_CAPACITY_BELOW_BOOKINGS";
 
     public async Task<List<SlotResponse>> ListAsync(Guid campaignId, SlotStatus? status)
     {
@@ -72,6 +75,16 @@ public sealed class InterviewSlotService(AppDbContext db, ClubAccessService acce
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var valid = Validate(request, now);
 
+        // The slot row lock makes the seat count exact: no booking (T14) can slip in between.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM "InterviewSlots" WHERE "Id" = {slotId} FOR UPDATE""");
+        var booked = await db.InterviewBookings.CountAsync(b => b.SlotId == slotId && b.Status == BookingStatus.Active);
+        if (valid.Capacity < booked)
+        {
+            throw ApiException.Conflict(CapacityBelowBookings,
+                $"Ca đã có {booked} người đặt, sức chứa không được nhỏ hơn số đó.", new { bookedCount = booked });
+        }
+
         // Conditional on ACTIVE, so an edit racing a cancel can never bring the slot back or change it after.
         var updated = await db.InterviewSlots
             .Where(slot => slot.Id == slotId && slot.Status == SlotStatus.Active)
@@ -89,23 +102,34 @@ public sealed class InterviewSlotService(AppDbContext db, ClubAccessService acce
             throw ApiException.Conflict(SlotCancelled, "Ca phỏng vấn đã bị hủy, không thể sửa.");
         }
 
+        await transaction.CommitAsync();
         return SlotResponse.From(await db.InterviewSlots.AsNoTracking().SingleAsync(slot => slot.Id == slotId));
     }
 
-    /// <summary>Soft cancel; already cancelled is a success and keeps the first who/when.</summary>
+    /// <summary>
+    /// Soft cancel; already cancelled is a success and keeps the first who/when. The slot's ACTIVE bookings are
+    /// cancelled in the same transaction (logged in BookingHistory) so those applicants can book another slot.
+    /// </summary>
     public async Task CancelAsync(Guid slotId)
     {
         var target = await FindSlotAsync(slotId);
         var cancelledBy = await access.RequireClubRoleAsync(target.ClubId, StaffRole.ClubManager);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        await db.InterviewSlots
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var cancelled = await db.InterviewSlots
             .Where(slot => slot.Id == slotId && slot.Status == SlotStatus.Active)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(slot => slot.Status, SlotStatus.Cancelled)
                 .SetProperty(slot => slot.CancelledBy, cancelledBy)
                 .SetProperty(slot => slot.CancelledAt, now)
                 .SetProperty(slot => slot.UpdatedAt, now));
+        if (cancelled > 0)
+        {
+            await bookings.CancelBookingsOfSlotAsync(slotId, cancelledBy, now);
+        }
+
+        await transaction.CommitAsync();
     }
 
     private async Task<(Guid ClubId, CampaignStatus Status)> FindCampaignAsync(Guid campaignId)

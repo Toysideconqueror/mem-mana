@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Assignments;
+using ClubPass.Api.Features.Bookings;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.EmailDeliveries;
@@ -33,6 +34,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<InterviewInvitation> InterviewInvitations => Set<InterviewInvitation>();
     public DbSet<InterviewAssignment> InterviewAssignments => Set<InterviewAssignment>();
     public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
+    public DbSet<InterviewBooking> InterviewBookings => Set<InterviewBooking>();
+    public DbSet<BookingHistory> BookingHistories => Set<BookingHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -29,7 +29,7 @@ public sealed partial class MyApplicationTests(ApiFactory factory) : IClassFixtu
         Assert.Equal("CLB Truyền thông", body.GetProperty("clubName").GetString());
         Assert.Equal("SUBMITTED", body.GetProperty("status").GetString());
         Assert.Equal(
-            ["applicationId", "campaignId", "campaignTitle", "clubName", "fullName", "status", "studentId", "submittedAt"],
+            ["applicationId", "booking", "bookingDeadline", "campaignId", "campaignTitle", "clubName", "fullName", "status", "studentId", "submittedAt"],
             body.EnumerateObject().Select(p => p.Name).Order());
     }
 

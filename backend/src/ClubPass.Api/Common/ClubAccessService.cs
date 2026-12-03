@@ -79,6 +79,26 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
     }
 
     /// <summary>
+    /// The caller's ACTIVE roles in the club (all three for SYSTEM_ADMIN). 403 like
+    /// <see cref="RequireClubRoleAsync"/> when the caller has none of <paramref name="allowed"/>.
+    /// </summary>
+    public async Task<ClubCaller> RequireClubCallerAsync(Guid clubId, params StaffRole[] allowed)
+    {
+        var email = await RequireClubRoleAsync(clubId, allowed);
+        if (IsSystemAdmin(email))
+        {
+            return new ClubCaller(email, true, new HashSet<StaffRole> { StaffRole.ClubManager, StaffRole.Recruiter, StaffRole.Interviewer });
+        }
+
+        var roles = await db.ClubUserPermissions
+            .Where(permission => permission.ClubId == clubId && permission.Email == email &&
+                                 permission.Status == PermissionStatus.Active)
+            .Select(permission => permission.Role)
+            .ToListAsync();
+        return new ClubCaller(email, false, roles.ToHashSet());
+    }
+
+    /// <summary>
     /// Returns the caller's email, or 403: PERMISSION_REVOKED when the caller held one of these roles in the
     /// club but it was revoked (the frontend shows the "access revoked" screen), else CLUB_PERMISSION_REQUIRED.
     /// </summary>
@@ -99,6 +119,15 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
             ? ApiException.Forbidden(PermissionRevoked, "Quyền của bạn trong câu lạc bộ này đã bị thu hồi.")
             : ApiException.Forbidden(ClubPermissionRequired, "Bạn không có quyền này trong câu lạc bộ.");
     }
+}
+
+/// <summary>Who is calling and which ACTIVE roles they hold in one club (read from the database).</summary>
+public sealed record ClubCaller(string Email, bool IsSystemAdmin, IReadOnlySet<StaffRole> Roles)
+{
+    public bool IsManager => IsSystemAdmin || Roles.Contains(StaffRole.ClubManager);
+    public bool IsRecruiter => Roles.Contains(StaffRole.Recruiter);
+    /// <summary>Manager or recruiter: sees every application of the club's campaigns.</summary>
+    public bool SeesAllApplications => IsManager || IsRecruiter;
 }
 
 /// <summary>Result of <see cref="ClubAccessService.GetStaffAccessAsync"/>.</summary>
