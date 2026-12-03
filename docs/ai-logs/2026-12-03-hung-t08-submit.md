@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng
-- **Branch / PR:** `feat/hung-t08-submit` / PR pending (stacked on #13, #14, #15)
+- **Branch / PR:** `feat/hung-t08-submit` / PR #16 (stacked on #13, #14, #15)
 - **Task Reference:** T8 API part 1 — public `POST /api/public/campaigns/{id}/applications` (staff list/detail GETs wait for T4's permission checks)
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
