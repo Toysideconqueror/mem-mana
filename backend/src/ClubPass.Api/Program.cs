@@ -3,11 +3,20 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ClubPass.Api.Common;
 using ClubPass.Api.Features.Applications;
+using ClubPass.Api.Features.Assignments;
+using ClubPass.Api.Features.Campaigns;
+using ClubPass.Api.Features.Auth;
+using ClubPass.Api.Features.Bookings;
 using ClubPass.Api.Features.Clubs;
+using ClubPass.Api.Features.EmailDeliveries;
+using ClubPass.Api.Features.Screening;
+using ClubPass.Api.Features.Slots;
 using ClubPass.Api.Features.Dev;
 using ClubPass.Api.Features.Staff;
+using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Auth;
 using ClubPass.Api.Infrastructure.Email;
+using ClubPass.Api.Infrastructure.Google;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -46,10 +55,38 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AppTime>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ClubAccessService>();
-builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
+// T19: every feature sends through EmailDeliveryService (tracking + idempotency), which calls the provider:
+// Resend over HTTPS when configured (Render free blocks SMTP), otherwise only a log (and files in Development).
+builder.Services.AddScoped<EmailDeliveryService>();
+builder.Services.AddScoped<IEmailSender>(provider => provider.GetRequiredService<EmailDeliveryService>());
+builder.Services.AddSingleton<EmailContentProtector>();
+if (ResendEmailTransport.IsConfigured(builder.Configuration))
+{
+    builder.Services.AddHttpClient<IEmailTransport, ResendEmailTransport>(client =>
+    {
+        var baseUrl = builder.Configuration["Email:Resend:BaseUrl"] ?? "https://api.resend.com";
+        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", builder.Configuration["Email:Resend:ApiKey"]);
+        client.Timeout = TimeSpan.FromSeconds(15);
+    });
+}
+else
+{
+    builder.Services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
+}
 builder.Services.AddScoped<ClubService>();
 builder.Services.AddScoped<StaffAccountService>();
 builder.Services.AddScoped<ApplicationService>();
+builder.Services.AddScoped<StaffPermissionService>();
+builder.Services.AddScoped<InterviewSlotService>();
+builder.Services.AddScoped<ScreeningService>();
+builder.Services.AddScoped<StaffApplicationService>();
+builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<InterviewAssignmentService>();
+builder.Services.AddScoped<CampaignService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
 // Staff accounts (ASP.NET Core Identity, no passwords: Google Sign-In links an external login in T5).
 builder.Services

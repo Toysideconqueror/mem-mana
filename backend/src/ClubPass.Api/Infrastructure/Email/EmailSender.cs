@@ -19,7 +19,9 @@ public enum EmailType
 /// Same business event → same key (e.g. "application:{id}:received"), so a retry never sends twice.
 /// Never put an access token in it: the key is logged and stored.
 /// </param>
-public sealed record EmailMessage(EmailType Type, string IdempotencyKey, string To, string Subject, string HtmlBody);
+/// <param name="ApplicationId">The application the email is about: T19 lists deliveries per club through it.</param>
+public sealed record EmailMessage(EmailType Type, string IdempotencyKey, string To, string Subject, string HtmlBody,
+    Guid? ApplicationId = null);
 
 /// <summary>
 /// Sends one email. Callers (T8, T11, T14, T15, T18) use only this signature; T19 swaps the implementation
@@ -31,13 +33,23 @@ public interface IEmailSender
 }
 
 /// <summary>
+/// The email provider call itself: Resend over HTTP in production, a log in development. Only the T19 delivery
+/// tracker (EmailDeliveryService) calls it; features send through <see cref="IEmailSender"/>. Throws when the
+/// provider refuses.
+/// </summary>
+public interface IEmailTransport
+{
+    Task SendAsync(EmailMessage message, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Used until an HTTP email provider is configured (Render free blocks SMTP). Logs only type, key,
 /// recipient and subject: bodies contain applicants' access links, and tokens must never reach the logs.
 /// For local testing, Email:DevOutputDirectory (set in appsettings.Development.json only) also saves each
 /// email as an .html file on the developer's machine, so the status link can be opened.
 /// </summary>
-public sealed class LoggingEmailSender(ILogger<LoggingEmailSender> logger, IConfiguration configuration,
-    IHostEnvironment environment) : IEmailSender
+public sealed class LoggingEmailTransport(ILogger<LoggingEmailTransport> logger, IConfiguration configuration,
+    IHostEnvironment environment) : IEmailTransport
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {

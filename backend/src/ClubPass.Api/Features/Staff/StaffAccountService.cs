@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ClubPass.Api.Common;
+using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Auth;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -36,6 +38,44 @@ public sealed class StaffAccountService(
         return (user, tokens.Issue(user.Id, normalized, displayName));
     }
 
+    public const string GoogleAccountMismatch = "GOOGLE_ACCOUNT_MISMATCH";
+    public const string GoogleProvider = "Google";
+
+    /// <summary>
+    /// Google Sign-In (T5), called only after the Gmail's rights were checked. Links the Google account
+    /// (subject id) on first sign-in; afterwards only that same Google account may use this email.
+    /// </summary>
+    public async Task<(StaffUser User, IssuedToken Token)> SignInWithGoogleAsync(string email, string? name, string googleSubject)
+    {
+        var linked = await userManager.FindByLoginAsync(GoogleProvider, googleSubject);
+        if (linked is not null && !string.Equals(linked.Email, EmailAddress.Normalize(email), StringComparison.Ordinal))
+        {
+            throw ApiException.Forbidden(GoogleAccountMismatch, "Tài khoản Google này đã gắn với một email khác.");
+        }
+
+        var (user, token) = await SignInAsync(email, name);
+        if (linked is null)
+        {
+            var logins = await userManager.GetLoginsAsync(user);
+            if (logins.Any(login => login.LoginProvider == GoogleProvider && login.ProviderKey != googleSubject))
+            {
+                throw ApiException.Forbidden(GoogleAccountMismatch, "Email này đã gắn với một tài khoản Google khác.");
+            }
+
+            if (logins.All(login => login.LoginProvider != GoogleProvider))
+            {
+                var result = await userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, googleSubject, GoogleProvider));
+                // A parallel first sign-in may have linked it a moment earlier; anything else is a real error.
+                if (!result.Succeeded && result.Errors.All(e => e.Code != "LoginAlreadyAssociated"))
+                {
+                    Ensure(result);
+                }
+            }
+        }
+
+        return (user, token);
+    }
+
     public async Task<MeResponse> GetMeAsync()
     {
         var email = access.GetCurrentEmail();
@@ -43,9 +83,28 @@ public sealed class StaffAccountService(
         var user = await userManager.FindByEmailAsync(email)
                    ?? throw new ApiException(StatusCodes.Status401Unauthorized, AccountNotFound,
                        "Tài khoản nhân sự không còn tồn tại. Vui lòng đăng nhập lại.");
+        return await GetMeAsync(user);
+    }
 
-        // Club roles come from ClubUserPermission (T4); until then the list is empty.
-        return new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), []);
+    public async Task<MeResponse> GetMeAsync(StaffUser user)
+    {
+        var email = user.Email!;
+        // Club roles are the caller's ACTIVE ClubUserPermission rows (T4), read again on every call.
+        var grants = await db.ClubUserPermissions.AsNoTracking()
+            .Where(permission => permission.Email == email && permission.Status == PermissionStatus.Active)
+            .Select(permission => new { permission.ClubId, ClubName = permission.Club.Name, permission.Role })
+            .ToListAsync();
+        var clubs = grants
+            .GroupBy(grant => (grant.ClubId, grant.ClubName))
+            .OrderBy(club => club.Key.ClubName, StringComparer.Ordinal)
+            .ThenBy(club => club.Key.ClubId)
+            .Select(club => new MeClubResponse(club.Key.ClubId, club.Key.ClubName, club
+                .Select(grant => grant.Role)
+                .Order()
+                .ToList()))
+            .ToList();
+
+        return new MeResponse(user.Id, email, user.DisplayName, access.IsSystemAdmin(email), clubs);
     }
 
     /// <summary>

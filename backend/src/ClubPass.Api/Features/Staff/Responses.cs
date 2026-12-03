@@ -1,3 +1,5 @@
+using ClubPass.Api.Features.StaffPermissions;
+
 namespace ClubPass.Api.Features.Staff;
 
 /// <summary>GET /api/me: who is signed in and what they may manage.</summary>
@@ -9,4 +11,4 @@ public sealed record MeResponse(
     IReadOnlyList<MeClubResponse> Clubs);
 
 /// <summary>A club the staff member has active permissions in; roles: CLUB_MANAGER, RECRUITER, INTERVIEWER.</summary>
-public sealed record MeClubResponse(Guid ClubId, string Name, IReadOnlyList<string> Roles);
+public sealed record MeClubResponse(Guid ClubId, string Name, IReadOnlyList<StaffRole> Roles);

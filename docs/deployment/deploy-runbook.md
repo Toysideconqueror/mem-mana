@@ -104,6 +104,7 @@ Optional env: `E2E_DEMO_PASSWORD` (seeded demo password), `E2E_INTERVIEWER_ID` (
 | Render | `Auth__SystemAdminEmails` | system admin Gmail(s), comma-separated |
 | Render | `Swagger__Enabled` | `true` |
 | Render | `Seed__DemoData` | `false` (`true` only for demo data) |
+| Render | `Google__ClientId` | OAuth Web client id `…apps.googleusercontent.com` (no secret needed: the API only verifies ID tokens) |
 | Render | `App__PublicWebUrl` | `https://<your-vercel-app>.vercel.app` (applicant status link in emails) |
 | Render | `ASPNETCORE_URLS` | `http://+:8080` |
 | Render | `ASPNETCORE_ENVIRONMENT` | `Production` |

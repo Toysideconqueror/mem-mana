@@ -1,5 +1,7 @@
 using ClubPass.Api.Common;
+using ClubPass.Api.Features.Bookings;
 using ClubPass.Api.Features.Campaigns;
+using ClubPass.Api.Features.Screening;
 using ClubPass.Api.Infrastructure.Email;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -117,7 +119,8 @@ public sealed class ApplicationService(
                 $"<p>Chào {System.Net.WebUtility.HtmlEncode(application.FullName)},</p>" +
                 $"<p>{System.Net.WebUtility.HtmlEncode(clubName)} đã nhận hồ sơ của bạn lúc {appTime.Format(application.SubmittedAt)}.</p>" +
                 $"<p>Theo dõi trạng thái hồ sơ tại: <a href=\"{statusUrl}\">{statusUrl}</a></p>" +
-                "<p>Đây là liên kết riêng của bạn, vui lòng không chia sẻ cho người khác.</p>"),
+                "<p>Đây là liên kết riêng của bạn, vui lòng không chia sẻ cho người khác.</p>",
+                application.Id),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -126,15 +129,49 @@ public sealed class ApplicationService(
         }
     }
 
-    /// <summary>T9: the applicant's own submission, found only by the access token (X-Access-Token).</summary>
+    /// <summary>
+    /// T9: the applicant's own submission, found only by the access token (X-Access-Token). The status comes from
+    /// published results only; scores, notes and unpublished decisions never leave the staff side.
+    /// </summary>
     public async Task<MyApplicationResponse> GetMyApplicationAsync(string? accessToken, CancellationToken cancellationToken)
     {
         var applicationId = await ResolveAccessTokenAsync(accessToken, cancellationToken);
-        return await db.Applications.AsNoTracking()
+        var row = await db.Applications.AsNoTracking()
             .Where(a => a.Id == applicationId)
-            .Select(a => new MyApplicationResponse(a.Id, a.FullName, a.StudentId, a.CampaignId, a.Campaign.Title,
-                a.Campaign.Club.Name, a.SubmittedAt, ApplicantStatus.Submitted))
+            .Select(a => new
+            {
+                a.Id, a.FullName, a.StudentId, a.CampaignId, CampaignTitle = a.Campaign.Title,
+                ClubName = a.Campaign.Club.Name, a.SubmittedAt,
+                Screening = db.RoundResults
+                    .Where(r => r.ApplicationId == a.Id && r.RoundType == RoundType.Screening && r.IsPublished)
+                    .Select(r => (RoundDecision?)r.Decision).FirstOrDefault(),
+                Interview = db.RoundResults
+                    .Where(r => r.ApplicationId == a.Id && r.RoundType == RoundType.Interview && r.IsPublished)
+                    .Select(r => (RoundDecision?)r.Decision).FirstOrDefault(),
+                Deadline = db.InterviewInvitations
+                    .Where(i => i.ApplicationId == a.Id && i.Status == InvitationStatus.Active)
+                    .Select(i => (DateTime?)i.BookingDeadline).FirstOrDefault(),
+                Booking = db.InterviewBookings
+                    .Where(b => b.ApplicationId == a.Id && b.Status == BookingStatus.Active)
+                    .Select(b => new MyBookingSlotResponse(b.Id, b.SlotId, b.Slot.StartAt, b.Slot.EndAt, b.Slot.Mode,
+                        b.Slot.Location, b.Slot.MeetUrl))
+                    .FirstOrDefault()
+            })
             .SingleAsync(cancellationToken);
+
+        var status = row.Interview switch
+        {
+            RoundDecision.Pass => ApplicantStatus.Accepted,
+            RoundDecision.Fail => ApplicantStatus.Rejected,
+            _ when row.Screening == RoundDecision.Fail => ApplicantStatus.ScreeningFailed,
+            _ when row.Booking is not null => ApplicantStatus.InterviewBooked,
+            _ when row.Screening == RoundDecision.Pass && row.Deadline is not null => ApplicantStatus.InterviewInvited,
+            _ => ApplicantStatus.Submitted
+        };
+        var interviewOpen = status is ApplicantStatus.InterviewInvited or ApplicantStatus.InterviewBooked;
+        return new MyApplicationResponse(row.Id, row.FullName, row.StudentId, row.CampaignId, row.CampaignTitle,
+            row.ClubName, row.SubmittedAt, status, interviewOpen ? row.Deadline : null,
+            interviewOpen || status == ApplicantStatus.Accepted ? row.Booking : null);
     }
 
     /// <summary>Application id for a valid, unexpired token; otherwise 401 ACCESS_TOKEN_INVALID.</summary>
