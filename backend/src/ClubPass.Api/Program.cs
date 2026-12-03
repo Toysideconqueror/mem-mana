@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using ClubPass.Api.Common;
 using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Clubs;
+using ClubPass.Api.Features.Slots;
 using ClubPass.Api.Features.Dev;
 using ClubPass.Api.Features.Staff;
 using ClubPass.Api.Features.StaffPermissions;
@@ -52,6 +53,7 @@ builder.Services.AddScoped<ClubService>();
 builder.Services.AddScoped<StaffAccountService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<StaffPermissionService>();
+builder.Services.AddScoped<InterviewSlotService>();
 
 // Staff accounts (ASP.NET Core Identity, no passwords: Google Sign-In links an external login in T5).
 builder.Services
