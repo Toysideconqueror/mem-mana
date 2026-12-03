@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng
-- **Branch / PR:** `chore/p0-foundation` / PR pending
+- **Branch / PR:** `chore/p0-foundation` / PR #13
 - **Task Reference:** New 3-person assignment, P0 foundation: T0 (repo survey), T1 (foundation), T2 (Clubs), T6 schema (RecruitmentCampaign, CampaignRound). SRS: `New Text Document.md` (team copy).
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
