@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using ClubPass.Api.Features.StaffPermissions;
+using ClubPass.Api.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClubPass.Api.Common;
 
@@ -8,9 +11,10 @@ namespace ClubPass.Api.Common;
 /// every request (SYSTEM_ADMIN from configuration; club roles from ClubUserPermission, added in T4),
 /// so revoking a permission takes effect on the next request.
 /// </summary>
-public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, IConfiguration configuration)
+public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, IConfiguration configuration, AppDbContext db)
 {
     public const string SystemAdminForbidden = "SYSTEM_ADMIN_REQUIRED";
+    public const string ClubPermissionRequired = "CLUB_PERMISSION_REQUIRED";
 
     private readonly HashSet<string> _systemAdmins = (configuration["Auth:SystemAdminEmails"] ?? string.Empty)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -34,6 +38,26 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
             ? email
             : throw ApiException.Forbidden(SystemAdminForbidden, "Chỉ quản trị hệ thống được thực hiện thao tác này.");
     }
+
+    /// <summary>
+    /// True when the caller is SYSTEM_ADMIN or holds one of <paramref name="roles"/> ACTIVE in the club.
+    /// Read from the database on every call: a revoked permission stops working on the next request.
+    /// </summary>
+    public async Task<bool> HasClubRoleAsync(Guid clubId, params StaffRole[] roles)
+    {
+        var email = GetCurrentEmail();
+        return IsSystemAdmin(email) || await db.ClubUserPermissions.AnyAsync(permission =>
+            permission.ClubId == clubId &&
+            permission.Email == email &&
+            permission.Status == PermissionStatus.Active &&
+            roles.Contains(permission.Role));
+    }
+
+    /// <summary>Returns the caller's email, or 403 CLUB_PERMISSION_REQUIRED.</summary>
+    public async Task<string> RequireClubRoleAsync(Guid clubId, params StaffRole[] roles) =>
+        await HasClubRoleAsync(clubId, roles)
+            ? GetCurrentEmail()
+            : throw ApiException.Forbidden(ClubPermissionRequired, "Bạn không có quyền này trong câu lạc bộ.");
 }
 
 public static class JwtClaims
