@@ -87,6 +87,17 @@ Optional env: `E2E_DEMO_PASSWORD` (seeded demo password), `E2E_INTERVIEWER_ID` (
 
 Never commit real values. `render.yaml` holds only placeholders (`sync: false`) and generated values.
 
+## CI/CD Pipeline
+
+- **CI (`.github/workflows/ci.yml` — runs on every PR and push to `main`):**
+  1. `Backend (.NET)` — restores, builds Release, runs all Unit tests and PostgreSQL 16 Integration tests.
+  2. `Frontend (Next.js)` — installs via pnpm 9.15, runs ESLint, Vitest, and production `next build`.
+  3. `E2E (Playwright)` *(runs after `Backend` and `Frontend` pass)* — spins up PostgreSQL 16 + `.NET 10` API (`Database__AutoMigrate=true`) + Next.js production server and executes `tests/e2e/tests/two-round-flow.spec.ts` across all 4 roles and 2 rounds, uploading the Playwright HTML report and failure traces as workflow artifacts.
+  4. `ai-log-check` *(PRs)* — verifies every code/test/deploy PR includes an updated `docs/ai-logs/*.md` entry.
+- **CD (Native Auto-Deploy on `main` — zero extra GitHub deploy secrets required):**
+  - **Render (`clubpass-api`):** `render.yaml` enables `autoDeploy: true` filtered to `backend/**`. In Render Dashboard → `clubpass-api` → **Settings → Build & Deploy → Auto-Deploy**, choose **After CI Checks Pass** so Render waits for GitHub Actions CI (including `E2E (Playwright)`) before deploying to production.
+  - **Vercel (`frontend/`):** Native GitHub integration automatically creates Preview deployments on every PR and deploys Production on every merge to `main`.
+
 ## Before the presentation (cold start)
 Render's free plan sleeps after ~15 minutes idle and the first request then takes 30–60 s. Neon also suspends idle compute.
 - **5 minutes before the demo**, warm both up:
