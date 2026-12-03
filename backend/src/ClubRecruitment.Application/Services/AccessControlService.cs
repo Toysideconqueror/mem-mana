@@ -15,7 +15,8 @@ public sealed class AccessControlService(
     private readonly IAppDbContext _dbContext = dbContext;
     private readonly ICurrentUserService _currentUser = currentUser;
 
-    public async Task<IReadOnlyList<UserAdminDto>> ListUsersAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<UserAdminDto>> ListUsersAsync(
+        CancellationToken cancellationToken = default)
     {
         var users = await _dbContext.Users.AsNoTracking().Include(u => u.Club)
             .OrderBy(u => u.CreatedAtUtc).ThenBy(u => u.Email)

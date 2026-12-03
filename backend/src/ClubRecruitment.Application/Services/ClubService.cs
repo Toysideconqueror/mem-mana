@@ -25,10 +25,12 @@ public sealed class ClubService(
     }
 
     public async Task<ClubDto> GetByIdAsync(Guid clubId, CancellationToken cancellationToken = default) =>
-        ToDto(await _dbContext.Clubs.AsNoTracking().SingleOrDefaultAsync(c => c.Id == clubId, cancellationToken)
+        ToDto(await _dbContext.Clubs.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.Id == clubId, cancellationToken)
             ?? throw new NotFoundException("Club not found."));
 
-    public async Task<ClubDto> CreateAsync(CreateClubRequest request, CancellationToken cancellationToken = default)
+    public async Task<ClubDto> CreateAsync(
+        CreateClubRequest request, CancellationToken cancellationToken = default)
     {
         var name = RequireName(request.Name);
         var slug = ToSlug(request.Slug ?? name);
@@ -61,7 +63,6 @@ public sealed class ClubService(
         club.Slug = slug;
         club.Description = request.Description?.Trim() ?? string.Empty;
         club.IsActive = request.IsActive;
-        club.UpdatedAtUtc = DateTime.UtcNow;
         await SaveAsync(cancellationToken);
         return ToDto(club);
     }
@@ -89,7 +90,9 @@ public sealed class ClubService(
     }
 
     private static string RequireName(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? throw new BadRequestException("Club name is required.") : name.Trim();
+        string.IsNullOrWhiteSpace(name)
+            ? throw new BadRequestException("Club name is required.")
+            : name.Trim();
 
     private static string ToSlug(string value)
     {

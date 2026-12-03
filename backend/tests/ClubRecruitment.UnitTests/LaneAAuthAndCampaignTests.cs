@@ -3,6 +3,7 @@ using ClubRecruitment.Application.Common.Exceptions;
 using ClubRecruitment.Application.Common.Interfaces;
 using ClubRecruitment.Application.DTOs.AccessControl;
 using ClubRecruitment.Application.DTOs.Auth;
+using ClubRecruitment.Application.DTOs.Campaigns;
 using ClubRecruitment.Application.DTOs.Clubs;
 using ClubRecruitment.Application.Services;
 using ClubRecruitment.Domain.Entities.Clubs;
@@ -342,6 +343,187 @@ public sealed class LaneAAuthAndCampaignTests : IAsyncLifetime
         Assert.Equal("Club A", users.Single(u => u.Id == _managerA.Id).ClubName);
         Assert.Null(users.Single(u => u.Id == _applicant.Id).ClubName);
     }
+
+    // ---- Campaigns (Task 4) ----
+
+    [Fact]
+    public async Task UpdateCampaign_ClubManagerFromDifferentClub_ThrowsForbiddenException()
+    {
+        ActAs(_managerB);
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CampaignService().UpdateAsync(_openA.Id, UpdateRequest("Hijack")));
+        await Assert.ThrowsAsync<ForbiddenException>(() => CampaignService().UpdateStatusAsync(
+            _openA.Id, new UpdateCampaignStatusRequest(CampaignStatus.Closed)));
+        var openA = await _db.Campaigns.AsNoTracking().SingleAsync(c => c.Id == _openA.Id);
+        Assert.Equal("Open A", openA.Title);
+    }
+
+    [Fact]
+    public async Task ListCampaigns_Anonymous_HidesDrafts()
+    {
+        var ids = (await CampaignService().ListAsync()).Select(c => c.Id).ToHashSet();
+        Assert.Equal(new HashSet<Guid> { _openA.Id, _closedB.Id }, ids);
+        Assert.Empty(await CampaignService().ListAsync(status: CampaignStatus.Draft));
+
+        ActAs(_interviewerA);
+        Assert.DoesNotContain(await CampaignService().ListAsync(), c => c.Status == CampaignStatus.Draft);
+    }
+
+    [Fact]
+    public async Task ListCampaigns_ClubManager_SeesOwnDraftOnly()
+    {
+        ActAs(_managerA);
+        var campaigns = await CampaignService().ListAsync();
+
+        Assert.Contains(campaigns, c => c.Id == _draftA.Id);
+        Assert.DoesNotContain(campaigns, c => c.Id == _draftB.Id);
+        var openA = campaigns.Single(c => c.Id == _openA.Id);
+        Assert.Equal(1, openA.ApplicationCount);
+        Assert.Equal("Club A", openA.ClubName);
+        Assert.Equal(new[] { _openA.Id }, (await CampaignService().ListAsync(
+            clubId: _clubA.Id, status: CampaignStatus.Open)).Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task ListCampaigns_Admin_SeesAll()
+    {
+        ActAs(_admin);
+        Assert.Equal(4, (await CampaignService().ListAsync()).Count);
+        Assert.Equal(_draftB.Id, (await CampaignService().GetByIdAsync(_draftB.Id)).Id);
+    }
+
+    [Fact]
+    public async Task GetCampaign_DraftAsAnonymous_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => CampaignService().GetByIdAsync(_draftA.Id));
+        Assert.Equal(_openA.Id, (await CampaignService().GetByIdAsync(_openA.Id)).Id);
+
+        ActAs(_managerB);
+        await Assert.ThrowsAsync<NotFoundException>(() => CampaignService().GetByIdAsync(_draftA.Id));
+    }
+
+    [Fact]
+    public async Task CreateCampaign_ClubManager_ForcesOwnClubId()
+    {
+        ActAs(_managerA);
+        var created = await CampaignService().CreateAsync(CreateRequest(_clubB.Id));
+
+        Assert.Equal(_clubA.Id, created.ClubId);
+        Assert.Equal(CampaignStatus.Draft, created.Status);
+        Assert.Equal("Club A", created.ClubName);
+        Assert.Equal(0, created.ApplicationCount);
+    }
+
+    [Fact]
+    public async Task CreateCampaign_Admin_MissingClubId_BadRequest()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            CampaignService().CreateAsync(CreateRequest(null)));
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            CampaignService().CreateAsync(CreateRequest(Guid.NewGuid())));
+    }
+
+    [Fact]
+    public async Task CreateCampaign_InactiveClub_BadRequest()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            CampaignService().CreateAsync(CreateRequest(_inactiveClub.Id)));
+    }
+
+    [Fact]
+    public async Task CreateCampaign_PastDeadlineOrBlankTitle_BadRequest()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().CreateAsync(
+            CreateRequest(_clubA.Id) with { ApplicationDeadlineUtc = DateTime.UtcNow.AddMinutes(-1) }));
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().CreateAsync(
+            CreateRequest(_clubA.Id) with { Round2Title = " " }));
+    }
+
+    [Fact]
+    public async Task CreateCampaign_ClubManagerWithoutClub_ThrowsForbidden()
+    {
+        var orphan = NewUser("orphan@test.vn", UserRole.ClubManager, null);
+        ActAs(orphan);
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CampaignService().CreateAsync(CreateRequest(_clubA.Id)));
+    }
+
+    [Fact]
+    public async Task UpdateCampaign_PastDeadlineUnchanged_Succeeds()
+    {
+        var past = DateTime.UtcNow.AddDays(-3);
+        await _db.Campaigns.Where(c => c.Id == _closedB.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ApplicationDeadlineUtc, past));
+        ActAs(_admin);
+        var stored = await _db.Campaigns.AsNoTracking().SingleAsync(c => c.Id == _closedB.Id);
+
+        var updated = await CampaignService().UpdateAsync(
+            _closedB.Id,
+            UpdateRequest("Typo fixed") with { ApplicationDeadlineUtc = stored.ApplicationDeadlineUtc });
+        Assert.Equal("Typo fixed", updated.Title);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().UpdateAsync(
+            _closedB.Id, UpdateRequest("x") with { ApplicationDeadlineUtc = past.AddDays(1) }));
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ValidPath_DraftOpenClosedOpen()
+    {
+        ActAs(_managerA);
+        foreach (var status in new[] { CampaignStatus.Open, CampaignStatus.Closed, CampaignStatus.Open })
+        {
+            var result = await CampaignService().UpdateStatusAsync(
+                _draftA.Id, new UpdateCampaignStatusRequest(status));
+            Assert.Equal(status, result.Status);
+        }
+
+        var same = await CampaignService().UpdateStatusAsync(
+            _draftA.Id, new UpdateCampaignStatusRequest(CampaignStatus.Open));
+        Assert.Equal(CampaignStatus.Open, same.Status);
+    }
+
+    [Theory]
+    [InlineData(CampaignStatus.Open, CampaignStatus.Draft)]
+    [InlineData(CampaignStatus.Closed, CampaignStatus.Draft)]
+    [InlineData(CampaignStatus.Draft, CampaignStatus.Closed)]
+    public async Task UpdateStatus_OpenToDraft_ThrowsBadRequest(CampaignStatus from, CampaignStatus to)
+    {
+        var campaign = new[] { _openA, _closedB, _draftA }.Single(c => c.Status == from);
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().UpdateStatusAsync(
+            campaign.Id, new UpdateCampaignStatusRequest(to)));
+    }
+
+    [Fact]
+    public async Task UpdateStatus_ReopenAfterDeadline_ThrowsBadRequest()
+    {
+        var past = DateTime.UtcNow.AddDays(-1);
+        await _db.Campaigns.Where(c => c.Id == _closedB.Id || c.Id == _draftB.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ApplicationDeadlineUtc, past));
+        ActAs(_managerB);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().UpdateStatusAsync(
+            _closedB.Id, new UpdateCampaignStatusRequest(CampaignStatus.Open)));
+        await Assert.ThrowsAsync<BadRequestException>(() => CampaignService().UpdateStatusAsync(
+            _draftB.Id, new UpdateCampaignStatusRequest(CampaignStatus.Open)));
+    }
+
+    [Fact]
+    public async Task UpdateCampaign_Unknown_ThrowsNotFound()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            CampaignService().UpdateAsync(Guid.NewGuid(), UpdateRequest("x")));
+    }
+
+    private static CreateCampaignRequest CreateRequest(Guid? clubId) => new(
+        clubId, "New campaign", "Desc", DateTime.UtcNow.AddDays(10), "Round 1", "Round 2");
+
+    private static UpdateCampaignRequest UpdateRequest(string title) => new(
+        title, "Desc", DateTime.UtcNow.AddDays(10), "Round 1", "Round 2");
 
     private AuthService AuthService() => new(_db, _currentUser,
         new JwtTokenGenerator(new JwtOptions { Key = JwtOptions.DevelopmentFallbackKey }),

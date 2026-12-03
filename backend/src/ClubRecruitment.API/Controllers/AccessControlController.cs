@@ -19,7 +19,8 @@ public sealed class AccessControlController : ControllerBase
     }
 
     [HttpGet("users")]
-    public async Task<ActionResult<IReadOnlyList<UserAdminDto>>> ListUsers(CancellationToken cancellationToken) =>
+    public async Task<ActionResult<IReadOnlyList<UserAdminDto>>> ListUsers(
+        CancellationToken cancellationToken) =>
         Ok(await _service.ListUsersAsync(cancellationToken));
 
     [HttpPut("users/{userId:guid}/role")]
