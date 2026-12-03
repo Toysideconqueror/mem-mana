@@ -2,7 +2,7 @@
 
 Tài liệu này là hướng dẫn từng bước cho **Bước 3 (Dịch vụ Email HTTP — đã chốt Resend)**, **Bước 4 (Google OAuth Client ID)** và **Bước 5 (Nạp secret lên Render & Vercel)** theo [kế hoạch 3 người đã chốt](../requirements/ke-hoach-nhom-chot.md).
 
-> **Nguyên tắc bảo mật tuyệt đối:** Không bao giờ commit API key, mật khẩu DB, JWT key hay `.env` thật vào git. Repo chỉ lưu file mẫu [`backend/src/ClubRecruitment.API/appsettings.Example.json`](../../backend/src/ClubRecruitment.API/appsettings.Example.json), [`.env.example`](../../.env.example), [`backend/.env.example`](../../backend/.env.example), [`frontend/.env.example`](../../frontend/.env.example) và [`render.yaml`](../../render.yaml) (`sync: false`).
+> **Nguyên tắc bảo mật tuyệt đối:** Không bao giờ commit API key, mật khẩu DB, JWT key hay `.env` thật vào git. Repo chỉ lưu file mẫu [`backend/src/ClubPass.Api/appsettings.Example.json`](../../backend/src/ClubPass.Api/appsettings.Example.json), [`.env.example`](../../.env.example), [`backend/.env.example`](../../backend/.env.example), [`frontend/.env.example`](../../frontend/.env.example) và [`render.yaml`](../../render.yaml) (`sync: false`).
 
 ---
 

@@ -21,16 +21,16 @@ Deploy order: **Neon → apply migrations → Render → Vercel → update Rende
 ## 1b. Apply migrations by hand (every time `main` gets a new migration)
 The API never migrates the production database on startup. Review, then apply.
 
-> **First time on the new backend (`ClubRecruitment.*`):** the current Neon database still has the old schema (`Clubs` and history `InitialCreate` from `v1-demo`). Create a **new Neon database or branch** (or reset its schema) before the first `dotnet ef database update`, and point Render's connection string at it.
+> **First time on the new backend (`ClubPass.Api`):** the current Neon database still has the old schema (`Clubs` and history `InitialCreate` from `v1-demo`). Create a **new Neon database or branch** (or reset its schema) before the first `dotnet ef database update`, and point Render's connection string at it.
 
 ```bash
 cd backend
 dotnet tool restore
-# 1. Read every new file in src/ClubRecruitment.Infrastructure/Persistence/Migrations/ (only the task's tables/columns).
+# 1. Read every new file in src/ClubPass.Api/Infrastructure/Persistence/Migrations/ (only the task's tables/columns).
 # 2. Optional: print the SQL that will run.
-dotnet ef migrations script --idempotent --project src/ClubRecruitment.Infrastructure \n  --startup-project src/ClubRecruitment.API
+dotnet ef migrations script --idempotent --project src/ClubPass.Api
 # 3. Apply to Neon (connection string only in this shell, never in a file).
-ConnectionStrings__DefaultConnection="Host=<endpoint>.neon.tech;Database=<db>;Username=<user>;Password=<password>;SSL Mode=Require"   dotnet ef database update \n  --project src/ClubRecruitment.Infrastructure --startup-project src/ClubRecruitment.API
+ConnectionStrings__DefaultConnection="Host=<endpoint>.neon.tech;Database=<db>;Username=<user>;Password=<password>;SSL Mode=Require"   dotnet ef database update --project src/ClubPass.Api
 ```
 Never delete or edit a migration that has run on Neon: change the schema with a new migration.
 
@@ -67,7 +67,7 @@ Never delete or edit a migration that has run on Neon: change the schema with a 
 3. Open the Vercel URL, log in, and check the browser console has **no CORS errors**.
 
 ## 5. E2E smoke test (4 actors, 2 rounds)
-> **Paused:** this spec targets the previous API. The backend is being rebuilt as `ClubRecruitment.*` (Clean Architecture) (Google Sign-In, new routes), so the spec and the CI `E2E (Playwright)` job are re-enabled at M4 with the new end-to-end scenario.
+> **Paused:** this spec targets the previous API. The backend is being rebuilt as `ClubPass.Api` (Google Sign-In, new routes), so the spec and the CI `E2E (Playwright)` job are re-enabled at M4 with the new end-to-end scenario.
 
 `tests/e2e/tests/two-round-flow.spec.ts` drives Admin, ClubManager, Interviewer and a freshly registered Applicant through both rounds, and asserts the interviewer's private note never appears in the applicant's page or API responses. Each run creates its own campaign, slots and applicant, so it is safe to re-run against production (it leaves that test data behind).
 
@@ -85,7 +85,7 @@ docker compose up -d postgres                       # POSTGRES_PORT=5433 if 5432
 # API (Development applies migrations on startup)
 ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=clubpass_e2e;Username=postgres;Password=postgres" \
 Database__AutoMigrate=true ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5000 \
-  dotnet run --project backend/src/ClubRecruitment.API --no-launch-profile
+  dotnet run --project backend/src/ClubPass.Api --no-launch-profile
 # Web
 NEXT_PUBLIC_API_URL=http://localhost:5000 pnpm --dir frontend dev
 # Test
