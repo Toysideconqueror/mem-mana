@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.Staff;
@@ -18,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Club> Clubs => Set<Club>();
     public DbSet<RecruitmentCampaign> RecruitmentCampaigns => Set<RecruitmentCampaign>();
     public DbSet<CampaignRound> CampaignRounds => Set<CampaignRound>();
+    public DbSet<Application> Applications => Set<Application>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
