@@ -16,7 +16,7 @@ Kiến trúc một project: `Controller → Service → AppDbContext/Infrastruct
 | Task | Module (`Features/…`) | API chính | Ghi chú |
 |---|---|---|---|
 | T1 | `Program.cs`, `Common/` | `GET /health` | Middleware lỗi chuẩn, UTC, Swagger, CORS, nén response |
-| T2 | `Clubs` | `GET /api/public/clubs`, `GET /api/public/clubs/{slug}` | Chỉ đọc; CLB lấy từ seed (xem mục 5) |
+| T2 | `Clubs` | `GET /api/public/clubs`, `GET /api/public/clubs/{slug}`, `POST /api/admin/clubs` | SYSTEM_ADMIN tạo CLB (trang `/staff/admin`, PR #39); slug tự tạo từ tên; chưa có sửa/ẩn CLB |
 | T3 | `Staff` | `GET /api/me` | ASP.NET Core Identity, không mật khẩu |
 | T5 | `Auth`, `Infrastructure/Google` | `POST /api/auth/google {idToken}` | Xác minh ID token Google; Gmail chưa cấp quyền → 403 `ACCESS_NOT_GRANTED`, đã thu hồi → 403 `PERMISSION_REVOKED`; JWT 60 phút |
 | — | `Dev` | `POST /api/dev/login {email}` | Chỉ tồn tại khi `ASPNETCORE_ENVIRONMENT=Development` |
@@ -133,7 +133,7 @@ Tóm tắt biến bắt buộc khi deploy:
 |---|---|---|
 | T20 đồng bộ Google Calendar + tạo link Meet | Task có điều kiện (chỉ làm sau T14–T15, T19); cần scope Calendar và quyền Workspace chưa được cấp; hết thời gian | Ca phỏng vấn nhập tay địa điểm hoặc link Meet (T12) |
 | Điểm danh phỏng vấn (có mặt/vắng) | Ngoài phạm vi kế hoạch đã chốt | T21 ghi rõ không có chỉ số tham gia/vắng |
-| Tạo/sửa CLB qua API hoặc giao diện | T2 chỉ có API đọc công khai; kế hoạch dùng 2 CLB seed sẵn | Bật `Seed__DemoData=true` (thêm "CLB Truyền thông", "CLB Lập trình" và 1 đợt tuyển mở, chạy lại không tạo trùng) hoặc thêm bằng SQL vào bảng `Clubs` |
+| Sửa / ẩn CLB, đổi logo | Ngoài phạm vi kế hoạch; tạo CLB đã có (`POST /api/admin/clubs`, PR #39) | Sửa trực tiếp bảng `Clubs` (`IsActive = false` để ẩn khỏi trang công khai). Dữ liệu mẫu: `Seed__DemoData=true` |
 | Xuất dữ liệu (Excel/CSV) | Không có trong hợp đồng API | Xem qua giao diện/Swagger |
 
 Hạn chế đã biết (ghi nhận từ review, chưa sửa):
