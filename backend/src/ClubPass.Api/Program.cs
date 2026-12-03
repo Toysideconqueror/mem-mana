@@ -5,6 +5,7 @@ using ClubPass.Api.Common;
 using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Assignments;
 using ClubPass.Api.Features.Campaigns;
+using ClubPass.Api.Features.Auth;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.EmailDeliveries;
 using ClubPass.Api.Features.Screening;
@@ -14,6 +15,7 @@ using ClubPass.Api.Features.Staff;
 using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Auth;
 using ClubPass.Api.Infrastructure.Email;
+using ClubPass.Api.Infrastructure.Google;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -80,6 +82,8 @@ builder.Services.AddScoped<InterviewSlotService>();
 builder.Services.AddScoped<ScreeningService>();
 builder.Services.AddScoped<InterviewAssignmentService>();
 builder.Services.AddScoped<CampaignService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
 // Staff accounts (ASP.NET Core Identity, no passwords: Google Sign-In links an external login in T5).
 builder.Services

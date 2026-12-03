@@ -31,6 +31,30 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
 
     public bool IsSystemAdmin(string email) => _systemAdmins.Contains(EmailAddress.Normalize(email));
 
+    /// <summary>
+    /// May this Gmail enter the staff area at all? Checked before any staff account or JWT is issued (T5).
+    /// SYSTEM_ADMIN, or at least one ACTIVE ClubUserPermission in any club. Read from the database on every
+    /// sign-in: a Gmail whose last permission was revoked is refused at its next sign-in (Revoked, so the
+    /// message can say so; None = never granted).
+    /// </summary>
+    /// <param name="email">Already normalized (<see cref="EmailAddress.Normalize"/>), as stored in grants.</param>
+    public async Task<StaffAccess> GetStaffAccessAsync(string email)
+    {
+        if (IsSystemAdmin(email))
+        {
+            return StaffAccess.Granted;
+        }
+
+        var statuses = await db.ClubUserPermissions
+            .Where(permission => permission.Email == email)
+            .Select(permission => permission.Status)
+            .Distinct()
+            .ToListAsync();
+        return statuses.Contains(PermissionStatus.Active) ? StaffAccess.Granted
+            : statuses.Count > 0 ? StaffAccess.Revoked
+            : StaffAccess.None;
+    }
+
     /// <summary>Returns the caller's email, or 403 SYSTEM_ADMIN_REQUIRED.</summary>
     public string RequireSystemAdmin()
     {
@@ -75,6 +99,14 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
             ? ApiException.Forbidden(PermissionRevoked, "Quyền của bạn trong câu lạc bộ này đã bị thu hồi.")
             : ApiException.Forbidden(ClubPermissionRequired, "Bạn không có quyền này trong câu lạc bộ.");
     }
+}
+
+/// <summary>Result of <see cref="ClubAccessService.GetStaffAccessAsync"/>.</summary>
+public enum StaffAccess
+{
+    None,
+    Granted,
+    Revoked
 }
 
 public static class JwtClaims
