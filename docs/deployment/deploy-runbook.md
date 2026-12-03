@@ -62,7 +62,7 @@ Never delete or edit a migration that has run on Neon: change the schema with a 
 `NEXT_PUBLIC_*` values are baked in at build time: after changing `NEXT_PUBLIC_API_URL`, **redeploy** the web project.
 
 ## 4. Connect CORS (≈1 min)
-1. Render → `clubpass-api` → Environment → set `Cors__AllowedOrigins=https://<your-vercel-app>.vercel.app` (comma-separated to add more, e.g. a preview URL). No trailing slash needed; it is trimmed.
+1. Render → `clubpass-api` → Environment → set `App__PublicWebUrl=https://<your-vercel-app>.vercel.app` (status links in emails) and `Cors__AllowedOrigins=https://<your-vercel-app>.vercel.app` (comma-separated to add more, e.g. a preview URL). No trailing slash needed; it is trimmed.
 2. Save; Render redeploys automatically.
 3. Open the Vercel URL, log in, and check the browser console has **no CORS errors**.
 
@@ -104,6 +104,7 @@ Optional env: `E2E_DEMO_PASSWORD` (seeded demo password), `E2E_INTERVIEWER_ID` (
 | Render | `Auth__SystemAdminEmails` | system admin Gmail(s), comma-separated |
 | Render | `Swagger__Enabled` | `true` |
 | Render | `Seed__DemoData` | `false` (`true` only for demo data) |
+| Render | `App__PublicWebUrl` | `https://<your-vercel-app>.vercel.app` (applicant status link in emails) |
 | Render | `ASPNETCORE_URLS` | `http://+:8080` |
 | Render | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | Vercel | `NEXT_PUBLIC_API_URL` | `https://<render-url>` |

@@ -20,6 +20,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<RecruitmentCampaign> RecruitmentCampaigns => Set<RecruitmentCampaign>();
     public DbSet<CampaignRound> CampaignRounds => Set<CampaignRound>();
     public DbSet<Application> Applications => Set<Application>();
+    public DbSet<ApplicationAccessToken> ApplicationAccessTokens => Set<ApplicationAccessToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
