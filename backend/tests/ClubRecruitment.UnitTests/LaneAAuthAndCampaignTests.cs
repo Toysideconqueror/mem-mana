@@ -1,0 +1,249 @@
+using System.IdentityModel.Tokens.Jwt;
+using ClubRecruitment.Application.Common.Exceptions;
+using ClubRecruitment.Application.Common.Interfaces;
+using ClubRecruitment.Application.DTOs.Auth;
+using ClubRecruitment.Application.Services;
+using ClubRecruitment.Domain.Entities.Clubs;
+using ClubRecruitment.Domain.Entities.Identity;
+using ClubRecruitment.Domain.Entities.Recruitment;
+using ClubRecruitment.Domain.Enums;
+using ClubRecruitment.Infrastructure.Auth;
+using ClubRecruitment.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using ApplicationEntity = ClubRecruitment.Domain.Entities.Applications.Application;
+
+namespace ClubRecruitment.UnitTests;
+
+public sealed class LaneAAuthAndCampaignTests : IAsyncLifetime
+{
+    private SqliteConnection _connection = null!;
+    private AppDbContext _db = null!;
+    private readonly FakeCurrentUser _currentUser = new();
+    private Club _clubA = null!;
+    private Club _clubB = null!;
+    private Club _inactiveClub = null!;
+    private User _admin = null!;
+    private User _managerA = null!;
+    private User _managerB = null!;
+    private User _interviewerA = null!;
+    private User _applicant = null!;
+    private Campaign _openA = null!;
+    private Campaign _draftA = null!;
+    private Campaign _draftB = null!;
+    private Campaign _closedB = null!;
+
+    public async Task InitializeAsync()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        await _connection.OpenAsync();
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        await _db.Database.EnsureCreatedAsync();
+
+        _clubA = new Club { Id = Guid.NewGuid(), Name = "Club A", Slug = "club-a" };
+        _clubB = new Club { Id = Guid.NewGuid(), Name = "Club B", Slug = "club-b" };
+        _inactiveClub = new Club
+        {
+            Id = Guid.NewGuid(), Name = "Inactive Club", Slug = "inactive-club", IsActive = false
+        };
+        _admin = NewUser("admin@test.vn", UserRole.Admin, null);
+        _managerA = NewUser("manager-a@test.vn", UserRole.ClubManager, _clubA.Id);
+        _managerB = NewUser("manager-b@test.vn", UserRole.ClubManager, _clubB.Id);
+        _interviewerA = NewUser("interviewer-a@test.vn", UserRole.Interviewer, _clubA.Id);
+        _applicant = NewUser("applicant@test.vn", UserRole.Applicant, null);
+        _openA = NewCampaign(_clubA, "Open A", CampaignStatus.Open);
+        _draftA = NewCampaign(_clubA, "Draft A", CampaignStatus.Draft);
+        _draftB = NewCampaign(_clubB, "Draft B", CampaignStatus.Draft);
+        _closedB = NewCampaign(_clubB, "Closed B", CampaignStatus.Closed);
+
+        _db.Clubs.AddRange(_clubA, _clubB, _inactiveClub);
+        _db.Users.AddRange(_admin, _managerA, _managerB, _interviewerA, _applicant);
+        _db.Campaigns.AddRange(_openA, _draftA, _draftB, _closedB);
+        _db.Applications.Add(new ApplicationEntity
+        {
+            Id = Guid.NewGuid(), CampaignId = _openA.Id, ApplicantId = _applicant.Id,
+            Motivation = "Join Club A", Status = ApplicationStatus.Submitted
+        });
+        await _db.SaveChangesAsync();
+        ActAsAnonymous();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _db.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Register_CreatesApplicantAndRejectsDuplicateEmail_WithConflictException()
+    {
+        var request = new RegisterRequest(" New@Test.VN ", "Passw0rd!", " New User ", " S123 ", " 0123 ");
+        var response = await AuthService().RegisterAsync(request);
+
+        Assert.Equal("new@test.vn", response.User.Email);
+        Assert.Equal("New User", response.User.FullName);
+        Assert.Equal("S123", response.User.StudentCode);
+        Assert.Equal("0123", response.User.Phone);
+        Assert.Equal(UserRole.Applicant, response.User.Role);
+        Assert.Null(response.User.ClubId);
+        Assert.Null(response.User.ClubName);
+        Assert.False(string.IsNullOrWhiteSpace(response.AccessToken));
+        var stored = await _db.Users.AsNoTracking().SingleAsync(u => u.Email == "new@test.vn");
+        Assert.Equal(response.User.Id, stored.Id);
+        Assert.Equal(UserRole.Applicant, stored.Role);
+        Assert.Null(stored.ClubId);
+        Assert.NotEqual(request.Password, stored.PasswordHash);
+        Assert.True(new Pbkdf2PasswordHasher().VerifyPassword(request.Password, stored.PasswordHash));
+        await Assert.ThrowsAsync<ConflictException>(() => AuthService().RegisterAsync(
+            request with { Email = "new@test.vn" }));
+        Assert.Equal(1, await _db.Users.CountAsync(u => u.Email == "new@test.vn"));
+    }
+
+    [Theory]
+    [InlineData("valid@test.vn", "short", "User")]
+    [InlineData("no-at-sign", "Passw0rd!", "User")]
+    [InlineData("a@@test.vn", "Passw0rd!", "User")]
+    [InlineData("@test.vn", "Passw0rd!", "User")]
+    [InlineData("user@", "Passw0rd!", "User")]
+    [InlineData("valid@test.vn", "Passw0rd!", "  ")]
+    [InlineData(null, "Passw0rd!", "User")]
+    [InlineData("valid@test.vn", null, "User")]
+    [InlineData("valid@test.vn", "Passw0rd!", null)]
+    public async Task Register_InvalidInput_ThrowsBadRequest(string? email, string? password, string? name)
+    {
+        await Assert.ThrowsAsync<BadRequestException>(() => AuthService().RegisterAsync(
+            new RegisterRequest(email!, password!, name!, null, null)));
+        Assert.Equal(5, await _db.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task Register_EmailInsertedAfterDuplicateCheck_ThrowsConflictException()
+    {
+        // Insert a competing registration between the service's pre-check and its INSERT.
+        var interceptor = new CompetingRegistrationInterceptor(async () =>
+        {
+            _db.Users.Add(NewUser("race@test.vn", UserRole.Applicant, null));
+            await _db.SaveChangesAsync();
+        });
+        await using var competingDb = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(_connection).AddInterceptors(interceptor).Options);
+        var service = new AuthService(competingDb, _currentUser,
+            new JwtTokenGenerator(new JwtOptions { Key = JwtOptions.DevelopmentFallbackKey }),
+            new Pbkdf2PasswordHasher());
+
+        await Assert.ThrowsAsync<ConflictException>(() => service.RegisterAsync(
+            new RegisterRequest("race@test.vn", "Passw0rd!", "Race", null, null)));
+        Assert.Equal(1, await _db.Users.CountAsync(u => u.Email == "race@test.vn"));
+    }
+
+    [Fact]
+    public async Task Login_ValidPassword_ReturnsJwtAndUserRole()
+    {
+        var response = await AuthService().LoginAsync(
+            new LoginRequest($" {_managerA.Email.ToUpperInvariant()} ", "Passw0rd!"));
+
+        Assert.Equal(_managerA.Id, response.User.Id);
+        Assert.Equal(UserRole.ClubManager, response.User.Role);
+        Assert.Equal(_clubA.Id, response.User.ClubId);
+        Assert.Equal("Club A", response.User.ClubName);
+        Assert.Equal(3, response.AccessToken.Split('.').Length);
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(response.AccessToken);
+        Assert.Equal(_managerA.Id.ToString(), token.Subject);
+        Assert.Contains(token.Claims, c => c.Type == "role" && c.Value == "ClubManager");
+    }
+
+    [Fact]
+    public async Task Login_WrongPasswordOrUnknownEmail_ThrowsSameUnauthorized()
+    {
+        var wrongPassword = await Assert.ThrowsAsync<UnauthorizedException>(() => AuthService().LoginAsync(
+            new LoginRequest(_managerA.Email, "wrong-password")));
+        var unknownEmail = await Assert.ThrowsAsync<UnauthorizedException>(() => AuthService().LoginAsync(
+            new LoginRequest("unknown@test.vn", "Passw0rd!")));
+
+        Assert.Equal("Invalid email or password.", wrongPassword.Message);
+        Assert.Equal(wrongPassword.Message, unknownEmail.Message);
+    }
+
+    [Fact]
+    public async Task Login_NullPassword_ThrowsUnauthorized()
+    {
+        await Assert.ThrowsAsync<UnauthorizedException>(() => AuthService().LoginAsync(
+            new LoginRequest(_managerA.Email, null!)));
+    }
+
+    [Fact]
+    public async Task GetMe_ReturnsCurrentUser_AndThrowsUnauthorizedWhenUserMissing()
+    {
+        ActAs(_managerA);
+        var response = await AuthService().GetMeAsync();
+        Assert.Equal(_managerA.Id, response.Id);
+        Assert.Equal("Club A", response.ClubName);
+        Assert.Equal(UserRole.ClubManager, response.Role);
+
+        ActAs(NewUser("missing@test.vn", UserRole.Applicant, null));
+        await Assert.ThrowsAsync<UnauthorizedException>(() => AuthService().GetMeAsync());
+    }
+
+    [Fact]
+    public async Task GetMe_Anonymous_ThrowsUnauthorized()
+    {
+        await Assert.ThrowsAsync<UnauthorizedException>(() => AuthService().GetMeAsync());
+    }
+
+    private AuthService AuthService() => new(_db, _currentUser,
+        new JwtTokenGenerator(new JwtOptions { Key = JwtOptions.DevelopmentFallbackKey }),
+        new Pbkdf2PasswordHasher());
+
+    private ClubService ClubService() => new(_db, _currentUser);
+    private AccessControlService AccessControlService() => new(_db, _currentUser);
+    private CampaignService CampaignService() => new(_db, _currentUser);
+
+    private void ActAs(User user)
+    {
+        _currentUser.UserId = user.Id;
+        _currentUser.Role = user.Role;
+        _currentUser.ClubId = user.ClubId;
+        _db.ChangeTracker.Clear();
+    }
+
+    private void ActAsAnonymous()
+    {
+        _currentUser.UserId = Guid.Empty;
+        _currentUser.Role = UserRole.Applicant;
+        _currentUser.ClubId = null;
+        _db.ChangeTracker.Clear();
+    }
+
+    private static User NewUser(string email, UserRole role, Guid? clubId) => new()
+    {
+        Id = Guid.NewGuid(), Email = email, FullName = email.Split('@')[0],
+        PasswordHash = new Pbkdf2PasswordHasher().HashPassword("Passw0rd!"),
+        Role = role, ClubId = clubId
+    };
+
+    private static Campaign NewCampaign(Club club, string title, CampaignStatus status) => new()
+    {
+        Id = Guid.NewGuid(), ClubId = club.Id, Title = title, Status = status,
+        ApplicationDeadlineUtc = DateTime.UtcNow.AddDays(7)
+    };
+
+    private sealed class FakeCurrentUser : ICurrentUserService
+    {
+        public Guid UserId { get; set; }
+        public UserRole Role { get; set; }
+        public Guid? ClubId { get; set; }
+        public bool IsAuthenticated => UserId != Guid.Empty;
+    }
+
+    private sealed class CompetingRegistrationInterceptor(Func<Task> insertUser) : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            await insertUser();
+            return result;
+        }
+    }
+}
