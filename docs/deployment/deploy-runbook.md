@@ -47,10 +47,30 @@ Deploy order: **Neon → Render → Vercel → update Render CORS**. The API nee
 2. Save; Render redeploys automatically.
 3. Open the Vercel URL, log in, and check the browser console has **no CORS errors**.
 
-## 5. Smoke test
+## 5. E2E smoke test (4 actors, 2 rounds)
+`tests/e2e/tests/two-round-flow.spec.ts` drives Admin, ClubManager, Interviewer and a freshly registered Applicant through both rounds, and asserts the interviewer's private note never appears in the applicant's page or API responses. Each run creates its own campaign, slots and applicant, so it is safe to re-run against production (it leaves that test data behind).
+
 ```bash
-E2E_BASE_URL=https://<your-vercel-app>.vercel.app pnpm --dir tests/e2e exec playwright test
+pnpm --dir tests/e2e install --frozen-lockfile
+pnpm --dir tests/e2e exec playwright install chromium   # first time only
+
+# Against production (after steps 1–4)
+E2E_BASE_URL=https://<your-vercel-app>.vercel.app pnpm --dir tests/e2e exec playwright test two-round-flow.spec.ts
 ```
+
+Against a local stack:
+```bash
+docker compose up -d postgres                       # POSTGRES_PORT=5433 if 5432 is taken
+# API (seeds the 4 demo accounts)
+ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=clubpass_e2e;Username=postgres;Password=postgres" \
+Database__AutoMigrate=true ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5000 \
+  dotnet run --project backend/src/ClubRecruitment.API --no-launch-profile
+# Web
+NEXT_PUBLIC_API_URL=http://localhost:5000 pnpm --dir frontend dev
+# Test
+pnpm --dir tests/e2e exec playwright test two-round-flow.spec.ts
+```
+Optional env: `E2E_DEMO_PASSWORD` (seeded demo password), `E2E_INTERVIEWER_ID` (seeded interviewer id). The remote run uses longer timeouts for Render's cold start.
 
 ## Env var checklist
 
