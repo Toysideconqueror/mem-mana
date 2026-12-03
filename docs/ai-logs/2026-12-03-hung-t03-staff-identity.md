@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng
-- **Branch / PR:** `feat/hung-t03-staff-identity` / PR pending (stacked on P0, PR #13)
+- **Branch / PR:** `feat/hung-t03-staff-identity` / PR #14 (stacked on P0, PR #13)
 - **Task Reference:** T3 — staff accounts with ASP.NET Core Identity + `GET /api/me`
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
