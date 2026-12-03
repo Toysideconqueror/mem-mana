@@ -1,46 +1,42 @@
-import type {
-  ApplicantResultDto,
-  ApplicationDto,
-  AssignedSlotDto,
-  AssignmentDto,
-  AssignUserRoleRequest,
-  AuthResponse,
-  BookingDto,
-  CampaignDto,
-  CampaignFunnelDto,
-  CampaignStatus,
-  ClubDto,
-  CreateApplicationRequest,
-  CreateCampaignRequest,
-  CreateClubRequest,
-  CreateInterviewSlotRequest,
-  EvaluationPrivateDto,
-  EvaluationSummaryRowDto,
-  InterviewSlotDto,
-  LoginRequest,
-  RegisterRequest,
-  SubmitEvaluationRequest,
-  UpdateCampaignRequest,
-  UpdateClubRequest,
-  UserAdminDto,
-  UserSummaryDto,
-} from "@/types/api";
+import type { Schemas } from "./types";
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"
-).replace(/\/+$/, "");
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").replace(/\/+$/, "");
 
 const TOKEN_STORAGE_KEY = "clubpass_access_token";
 
+/** Header carrying the applicant's private status-link token (never stored server-side in clear). */
+export const ACCESS_TOKEN_HEADER = "X-Access-Token";
+
+/** Fired when a staff call gets 401: the AuthProvider signs out and sends the user to /login. */
 export const UNAUTHORIZED_EVENT = "clubpass:unauthorized";
 
+/** Error answer of the API: `{ code, message, details }` with a stable `code` the UI can switch on. */
 export class ApiError extends Error {
-  status: number;
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, code: string, message: string, details?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+
+  /** Field errors of a 400 answer, keyed in camelCase, e.g. `{ fullName: ["Bắt buộc"] }`. */
+  get fieldErrors(): Record<string, string[]> {
+    if (this.status !== 400 || !this.details || typeof this.details !== "object") {
+      return {};
+    }
+    const result: Record<string, string[]> = {};
+    for (const [key, value] of Object.entries(this.details as Record<string, unknown>)) {
+      if (Array.isArray(value)) {
+        const camel = key.length > 0 ? key[0].toLowerCase() + key.slice(1) : key;
+        result[camel] = value.map(String);
+      }
+    }
+    return result;
   }
 }
 
@@ -55,255 +51,212 @@ export function getStoredToken(): string | null {
   }
 }
 
-export function setStoredToken(token: string): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+export function setStoredToken(token: string | null): void {
   try {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
   } catch {
-    // ignore storage errors in restricted browsing contexts
+    // storage unavailable (private mode): the session lives in memory only
   }
 }
 
-export function clearStoredToken(): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+type Method = "GET" | "POST" | "PUT" | "DELETE";
+
+interface RequestOptions {
+  method?: Method;
+  body?: unknown;
+  /** Applicant status-link token: sent as X-Access-Token instead of the staff JWT. */
+  accessToken?: string;
+  /** Explicit staff JWT (defaults to the stored one). */
+  token?: string | null;
+  signal?: AbortSignal;
+}
+
+async function readError(response: Response): Promise<ApiError> {
   try {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    const body = (await response.json()) as { code?: string; message?: string; details?: unknown };
+    return new ApiError(
+      response.status,
+      body.code ?? `HTTP_${response.status}`,
+      body.message ?? "Có lỗi xảy ra, vui lòng thử lại.",
+      body.details
+    );
   } catch {
-    // ignore storage errors
+    return new ApiError(response.status, `HTTP_${response.status}`, "Có lỗi xảy ra, vui lòng thử lại.");
   }
 }
 
-export async function apiFetch<T>(
-  path: string,
-  init?: RequestInit & { token?: string | null }
-): Promise<T> {
-  const token = init?.token !== undefined ? init.token : getStoredToken();
-  const headers: Record<string, string> = {
-    // Only requests with a body need a JSON content type. Leaving it off GETs keeps anonymous
-    // GETs "simple" CORS requests, so the browser skips the extra OPTIONS round trip.
-    ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
-    ...(init?.headers as Record<string, string> | undefined),
-  };
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (options.accessToken) {
+    headers[ACCESS_TOKEN_HEADER] = options.accessToken;
+  } else {
+    const token = options.token === undefined ? getStoredToken() : options.token;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Không kết nối được máy chủ. Vui lòng thử lại sau ít phút.");
+  }
 
   if (!response.ok) {
-    if (response.status === 401 && token && !path.startsWith("/api/auth/")) {
-      clearStoredToken();
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
-      }
+    const error = await readError(response);
+    if (response.status === 401 && !options.accessToken && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
-
-    let message = `Yêu cầu thất bại (${response.status}).`;
-    try {
-      const body = (await response.json()) as {
-        detail?: string;
-        title?: string;
-        message?: string;
-      };
-      message = body.detail ?? body.message ?? body.title ?? message;
-    } catch {
-      // non-JSON error body
-    }
-    throw new ApiError(response.status, message);
+    throw error;
   }
 
   if (response.status === 204) {
     return undefined as T;
   }
-
   return (await response.json()) as T;
 }
 
+const get = <T>(path: string) => request<T>(path);
+const post = <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body: body ?? {} });
+const put = <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body });
+const del = (path: string) => request<void>(path, { method: "DELETE" });
+const qs = (params: Record<string, string | undefined>) => {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value) search.set(key, value);
+  });
+  const text = search.toString();
+  return text ? `?${text}` : "";
+};
+
+type S = Schemas;
+
+/** Anonymous pages: clubs, open campaigns, applying. */
+export const publicApi = {
+  clubs: () => get<S["PublicClubResponse"][]>("/api/public/clubs"),
+  club: (slug: string) => get<S["PublicClubResponse"]>(`/api/public/clubs/${encodeURIComponent(slug)}`),
+  campaigns: (clubId?: string) => get<S["PublicCampaignResponse"][]>(`/api/public/campaigns${qs({ clubId })}`),
+  campaign: (id: string) => get<S["PublicCampaignResponse"]>(`/api/public/campaigns/${id}`),
+  apply: (campaignId: string, body: S["SubmitApplicationRequest"]) =>
+    post<S["ApplicationSubmittedResponse"]>(`/api/public/campaigns/${campaignId}/applications`, body),
+};
+
+/** Applicant status page: every call carries the private token from the status link. */
+export const applicantApi = {
+  me: (accessToken: string) =>
+    request<S["MyApplicationResponse"]>("/api/public/my-application", { accessToken }),
+  slots: (accessToken: string) =>
+    request<S["MySlotsResponse"]>("/api/public/my-application/slots", { accessToken }),
+  book: (accessToken: string, slotId: string, idempotencyKey: string) =>
+    request<S["MyBookingResponse"]>("/api/public/my-application/booking", {
+      method: "POST",
+      accessToken,
+      body: { slotId, idempotencyKey },
+    }),
+  change: (accessToken: string, newSlotId: string, idempotencyKey: string) =>
+    request<S["MyBookingResponse"]>("/api/public/my-application/booking/change", {
+      method: "POST",
+      accessToken,
+      body: { newSlotId, idempotencyKey },
+    }),
+};
+
 export const authApi = {
-  register: (payload: RegisterRequest) =>
-    apiFetch<AuthResponse>("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  login: (payload: LoginRequest) =>
-    apiFetch<AuthResponse>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  me: (token?: string) => apiFetch<UserSummaryDto>("/api/auth/me", { token }),
+  google: (idToken: string) => post<S["SignInResponse"]>("/api/auth/google", { idToken }),
+  devLogin: (email: string) => post<S["DevLoginResponse"]>("/api/dev/login", { email }),
+  me: (token?: string) => request<S["MeResponse"]>("/api/me", { token }),
+  schedule: () => get<S["ScheduleItemResponse"][]>("/api/me/schedule"),
 };
 
-export const clubsApi = {
-  list: () => apiFetch<ClubDto[]>("/api/clubs"),
-  getById: (clubId: string) => apiFetch<ClubDto>(`/api/clubs/${clubId}`),
-  create: (payload: CreateClubRequest) =>
-    apiFetch<ClubDto>("/api/clubs", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  update: (clubId: string, payload: UpdateClubRequest) =>
-    apiFetch<ClubDto>(`/api/clubs/${clubId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
-};
+export const staffApi = {
+  // T4 permissions
+  grantManager: (clubId: string, email: string) =>
+    post<S["StaffPermissionResponse"]>(`/api/admin/clubs/${clubId}/managers`, { email }),
+  staff: (clubId: string) => get<S["StaffPermissionResponse"][]>(`/api/clubs/${clubId}/staff`),
+  grantStaff: (clubId: string, email: string, role: "RECRUITER" | "INTERVIEWER") =>
+    post<S["StaffPermissionResponse"]>(`/api/clubs/${clubId}/staff`, { email, role }),
+  revokePermission: (permissionId: string) => post<void>(`/api/staff-permissions/${permissionId}/revoke`),
 
-export const accessControlApi = {
-  listUsers: () => apiFetch<UserAdminDto[]>("/api/access-control/users"),
-  assignRole: (userId: string, payload: AssignUserRoleRequest) =>
-    apiFetch<UserAdminDto>(`/api/access-control/users/${userId}/role`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
-};
+  // T6 campaigns
+  campaigns: (clubId: string) => get<S["CampaignResponse"][]>(`/api/clubs/${clubId}/campaigns`),
+  createCampaign: (clubId: string, body: S["CampaignRequest"]) =>
+    post<S["CampaignResponse"]>(`/api/clubs/${clubId}/campaigns`, body),
+  campaign: (id: string) => get<S["CampaignResponse"]>(`/api/campaigns/${id}`),
+  updateCampaign: (id: string, body: S["CampaignRequest"]) => put<S["CampaignResponse"]>(`/api/campaigns/${id}`, body),
+  campaignAction: (id: string, action: "publish" | "close" | "cancel") =>
+    post<S["CampaignResponse"]>(`/api/campaigns/${id}/${action}`),
 
-export const campaignsApi = {
-  list: (params?: { clubId?: string; status?: CampaignStatus }) => {
-    const query = new URLSearchParams();
-    if (params?.clubId) query.set("clubId", params.clubId);
-    if (params?.status) query.set("status", params.status);
-    const qs = query.toString();
-    return apiFetch<CampaignDto[]>(`/api/campaigns${qs ? `?${qs}` : ""}`);
-  },
-  getById: (campaignId: string) =>
-    apiFetch<CampaignDto>(`/api/campaigns/${campaignId}`),
-  create: (payload: CreateCampaignRequest) =>
-    apiFetch<CampaignDto>("/api/campaigns", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  update: (campaignId: string, payload: UpdateCampaignRequest) =>
-    apiFetch<CampaignDto>(`/api/campaigns/${campaignId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
-  updateStatus: (campaignId: string, status: CampaignStatus) =>
-    apiFetch<CampaignDto>(`/api/campaigns/${campaignId}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    }),
-};
+  // T8 applications
+  applications: (campaignId: string, search?: string) =>
+    get<S["ApplicationSummaryResponse"][]>(`/api/campaigns/${campaignId}/applications${qs({ search })}`),
+  application: (id: string) => get<S["ApplicationDetailResponse"]>(`/api/applications/${id}`),
 
-export const applicationsApi = {
-  create: (payload: CreateApplicationRequest) =>
-    apiFetch<ApplicationDto>("/api/applications", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  listMine: () => apiFetch<ApplicationDto[]>("/api/applications/mine"),
-  getById: (applicationId: string) =>
-    apiFetch<ApplicationDto>(`/api/applications/${applicationId}`),
-  listByCampaign: (campaignId: string) =>
-    apiFetch<ApplicationDto[]>(`/api/campaigns/${campaignId}/applications`),
-  setRound1Eligibility: (applicationId: string, approve: boolean) =>
-    apiFetch<ApplicationDto>(
-      `/api/applications/${applicationId}/round1-eligibility`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ approve }),
-      }
-    ),
-};
+  // T10/T11 screening
+  saveScreening: (applicationId: string, decision: S["RoundDecision"], note: string) =>
+    put<S["ScreeningResultResponse"]>(`/api/applications/${applicationId}/screening-result`, { decision, note }),
+  publishScreening: (campaignId: string, bookingDeadline: string) =>
+    post<S["ScreeningPublishResponse"]>(`/api/campaigns/${campaignId}/screening/publish`, { bookingDeadline }),
 
-export const slotsApi = {
-  listByCampaign: (campaignId: string, roundNumber?: 1 | 2) => {
-    const qs = roundNumber ? `?roundNumber=${roundNumber}` : "";
-    return apiFetch<InterviewSlotDto[]>(
-      `/api/campaigns/${campaignId}/interview-slots${qs}`
-    );
-  },
-  create: (campaignId: string, payload: CreateInterviewSlotRequest) =>
-    apiFetch<InterviewSlotDto>(
-      `/api/campaigns/${campaignId}/interview-slots`,
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }
-    ),
-  remove: (slotId: string) =>
-    apiFetch<void>(`/api/interview-slots/${slotId}`, {
-      method: "DELETE",
-    }),
-};
+  // T12/T13 slots and assignments
+  slots: (campaignId: string) => get<S["SlotResponse"][]>(`/api/campaigns/${campaignId}/slots`),
+  createSlot: (campaignId: string, body: S["SlotRequest"]) =>
+    post<S["SlotResponse"]>(`/api/campaigns/${campaignId}/slots`, body),
+  updateSlot: (slotId: string, body: S["SlotRequest"]) => put<S["SlotResponse"]>(`/api/slots/${slotId}`, body),
+  cancelSlot: (slotId: string) => post<void>(`/api/slots/${slotId}/cancel`),
+  assignments: (slotId: string) => get<S["AssignmentResponse"][]>(`/api/slots/${slotId}/assignments`),
+  assign: (slotId: string, permissionId: string) =>
+    post<S["AssignmentResponse"]>(`/api/slots/${slotId}/assignments`, { permissionId }),
+  cancelAssignment: (assignmentId: string) => post<void>(`/api/assignments/${assignmentId}/cancel`),
 
-export const assignmentsApi = {
-  assign: (slotId: string, interviewerId: string) =>
-    apiFetch<AssignmentDto>(`/api/interview-slots/${slotId}/interviewers`, {
-      method: "POST",
-      body: JSON.stringify({ interviewerId }),
-    }),
-  remove: (slotId: string, interviewerId: string) =>
-    apiFetch<void>(
-      `/api/interview-slots/${slotId}/interviewers/${interviewerId}`,
-      {
-        method: "DELETE",
-      }
-    ),
-  listMine: () =>
-    apiFetch<AssignedSlotDto[]>("/api/interviewer-assignments/mine"),
-};
+  // T15 booking history
+  bookingHistory: (applicationId: string) =>
+    get<S["BookingHistoryResponse"][]>(`/api/applications/${applicationId}/booking-history`),
 
-export const bookingsApi = {
-  book: (applicationId: string, interviewSlotId: string) =>
-    apiFetch<BookingDto>("/api/bookings", {
-      method: "POST",
-      body: JSON.stringify({ applicationId, interviewSlotId }),
-    }),
-  reschedule: (bookingId: string, newInterviewSlotId: string) =>
-    apiFetch<BookingDto>(`/api/bookings/${bookingId}/reschedule`, {
-      method: "PUT",
-      body: JSON.stringify({ newInterviewSlotId }),
-    }),
-  cancel: (bookingId: string) =>
-    apiFetch<void>(`/api/bookings/${bookingId}`, {
-      method: "DELETE",
-    }),
-  listMine: () => apiFetch<BookingDto[]>("/api/bookings/mine"),
-};
+  // T16/T17 criteria, evaluations, view grants
+  criteria: (campaignId: string) => get<S["CriterionResponse"][]>(`/api/campaigns/${campaignId}/criteria`),
+  createCriterion: (campaignId: string, body: S["CreateCriterionRequest"]) =>
+    post<S["CriterionResponse"]>(`/api/campaigns/${campaignId}/criteria`, body),
+  updateCriterion: (campaignId: string, criterionId: string, body: S["UpdateCriterionRequest"]) =>
+    put<S["CriterionResponse"]>(`/api/campaigns/${campaignId}/criteria/${criterionId}`, body),
+  evaluations: (applicationId: string) =>
+    get<S["EvaluationResponse"][]>(`/api/applications/${applicationId}/evaluations`),
+  createEvaluation: (applicationId: string, body: S["SaveEvaluationRequest"]) =>
+    post<S["EvaluationResponse"]>(`/api/applications/${applicationId}/evaluations`, body),
+  updateEvaluation: (evaluationId: string, body: S["SaveEvaluationRequest"]) =>
+    put<S["EvaluationResponse"]>(`/api/evaluations/${evaluationId}`, body),
+  submitEvaluation: (evaluationId: string) => post<S["EvaluationResponse"]>(`/api/evaluations/${evaluationId}/submit`),
+  viewers: (campaignId: string) => get<S["EvaluationViewerResponse"][]>(`/api/campaigns/${campaignId}/evaluation-viewers`),
+  grantViewer: (campaignId: string, permissionId: string) =>
+    post<S["EvaluationViewerResponse"]>(`/api/campaigns/${campaignId}/evaluation-viewers`, { permissionId }),
+  revokeViewer: (campaignId: string, grantId: string) =>
+    del(`/api/campaigns/${campaignId}/evaluation-viewers/${grantId}`),
 
-export const evaluationsApi = {
-  submit: (payload: SubmitEvaluationRequest) =>
-    apiFetch<EvaluationPrivateDto>("/api/evaluations", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  listByApplication: (applicationId: string, roundNumber?: 1 | 2) => {
-    const qs = roundNumber ? `?roundNumber=${roundNumber}` : "";
-    return apiFetch<EvaluationPrivateDto[]>(
-      `/api/evaluations/application/${applicationId}${qs}`
-    );
-  },
-  listByCampaign: (campaignId: string, roundNumber?: 1 | 2) => {
-    const qs = roundNumber ? `?roundNumber=${roundNumber}` : "";
-    return apiFetch<EvaluationSummaryRowDto[]>(
-      `/api/campaigns/${campaignId}/evaluations${qs}`
-    );
-  },
-};
+  // T18 round 2
+  interviewSummary: (campaignId: string) =>
+    get<S["InterviewSummaryResponse"]>(`/api/campaigns/${campaignId}/interview-summary`),
+  saveInterviewResult: (applicationId: string, body: S["SaveInterviewResultRequest"]) =>
+    put<S["InterviewResultResponse"]>(`/api/applications/${applicationId}/interview-result`, body),
+  publishInterview: (campaignId: string) =>
+    post<S["InterviewPublishResponse"]>(`/api/campaigns/${campaignId}/interview/publish`),
+  resultHistory: (applicationId: string) =>
+    get<S["ResultHistoryResponse"][]>(`/api/applications/${applicationId}/result-history`),
 
-export const resultsApi = {
-  decideRound1: (applicationId: string, passed: boolean) =>
-    apiFetch<ApplicationDto>(`/api/results/round1/${applicationId}`, {
-      method: "POST",
-      body: JSON.stringify({ passed }),
-    }),
-  decideFinal: (applicationId: string, accepted: boolean) =>
-    apiFetch<ApplicationDto>(`/api/results/final/${applicationId}`, {
-      method: "POST",
-      body: JSON.stringify({ accepted }),
-    }),
-  getFunnel: (campaignId: string) =>
-    apiFetch<CampaignFunnelDto>(`/api/results/campaign/${campaignId}/funnel`),
-  getPublicResult: (applicationId: string) =>
-    apiFetch<ApplicantResultDto>(
-      `/api/results/application/${applicationId}/public`
-    ),
+  // T19 email log, T21 stats
+  emailDeliveries: (clubId: string) => get<S["EmailDeliveryResponse"][]>(`/api/clubs/${clubId}/email-deliveries`),
+  retryEmail: (deliveryId: string) => post<S["EmailDeliveryResponse"]>(`/api/email-deliveries/${deliveryId}/retry`),
+  stats: (campaignId: string) => get<S["CampaignStatsResponse"]>(`/api/campaigns/${campaignId}/stats`),
 };

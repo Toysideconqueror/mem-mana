@@ -147,7 +147,35 @@ builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.
 builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 
 // ---- OpenAPI document (/openapi/v1.json, used by openapi-typescript) + Swagger UI ----
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+builder.Services.AddOpenApi(options =>
+{
+    // Precise types for openapi-typescript: our UTC DateTime converter hides the type, and the default
+    // "number from string" JSON handling would make every int `number | string` in TypeScript.
+    options.AddSchemaTransformer((schema, context, _) =>
+    {
+        var clrType = context.JsonTypeInfo.Type;
+        var underlying = Nullable.GetUnderlyingType(clrType);
+        var nullable = underlying is not null ? JsonSchemaType.Null : 0;
+        var type = underlying ?? clrType;
+        if (type == typeof(DateTime))
+        {
+            schema.Type = JsonSchemaType.String | nullable;
+            schema.Format = "date-time";
+        }
+        else if (type == typeof(int) || type == typeof(long))
+        {
+            schema.Type = JsonSchemaType.Integer | nullable;
+            schema.Pattern = null;
+        }
+        else if (type == typeof(double) || type == typeof(decimal))
+        {
+            schema.Type = JsonSchemaType.Number | nullable;
+            schema.Pattern = null;
+        }
+
+        return Task.CompletedTask;
+    });
+    options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "ClubPass API";
     document.Components ??= new OpenApiComponents();
@@ -162,7 +190,8 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     document.Security ??= [];
     document.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
     return Task.CompletedTask;
-}));
+});
+});
 
 var app = builder.Build();
 

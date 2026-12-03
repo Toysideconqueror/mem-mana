@@ -1,7 +1,12 @@
+import Link from "next/link";
+
 export default function NotFound() {
   return (
-    <main>
-      <h1>404 - Page Not Found</h1>
-    </main>
+    <div className="cp-card cp-stack" style={{ maxWidth: 520 }}>
+      <h1 style={{ margin: 0 }}>Không tìm thấy trang</h1>
+      <Link href="/" className="cp-btn cp-btn-sm">
+        Về trang chủ
+      </Link>
+    </div>
   );
 }

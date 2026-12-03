@@ -1,0 +1,5023 @@
+{
+    "openapi": "3.1.1",
+    "info": {
+        "title": "ClubPass API",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:5000/"
+        }
+    ],
+    "paths": {
+        "/api/campaigns/{campaignId}/stats": {
+            "get": {
+                "tags": [
+                    "CampaignStats"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignStatsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignStatsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignStatsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/clubs/{clubId}/managers": {
+            "post": {
+                "tags": [
+                    "StaffPermissions"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantManagerRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantManagerRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantManagerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffPermissionResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffPermissionResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffPermissionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/clubs/{clubId}/staff": {
+            "get": {
+                "tags": [
+                    "StaffPermissions"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PermissionStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/StaffPermissionResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/StaffPermissionResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/StaffPermissionResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "StaffPermissions"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantStaffRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantStaffRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantStaffRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffPermissionResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffPermissionResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaffPermissionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/staff-permissions/{permissionId}/revoke": {
+            "post": {
+                "tags": [
+                    "StaffPermissions"
+                ],
+                "parameters": [
+                    {
+                        "name": "permissionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/me": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/slots": {
+            "get": {
+                "tags": [
+                    "InterviewSlots"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/SlotStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SlotResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SlotResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SlotResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "InterviewSlots"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SlotResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SlotResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SlotResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/slots/{slotId}": {
+            "put": {
+                "tags": [
+                    "InterviewSlots"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SlotResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SlotResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SlotResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/slots/{slotId}/cancel": {
+            "post": {
+                "tags": [
+                    "InterviewSlots"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/applications/{applicationId}/screening-result": {
+            "put": {
+                "tags": [
+                    "Screening"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveScreeningResultRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveScreeningResultRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveScreeningResultRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScreeningResultResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScreeningResultResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScreeningResultResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/screening/publish": {
+            "post": {
+                "tags": [
+                    "Screening"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PublishScreeningRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PublishScreeningRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PublishScreeningRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScreeningPublishResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScreeningPublishResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScreeningPublishResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/interview-summary": {
+            "get": {
+                "tags": [
+                    "InterviewResults"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewSummaryResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewSummaryResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewSummaryResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/applications/{applicationId}/interview-result": {
+            "put": {
+                "tags": [
+                    "InterviewResults"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveInterviewResultRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveInterviewResultRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveInterviewResultRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewResultResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewResultResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewResultResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/interview/publish": {
+            "post": {
+                "tags": [
+                    "InterviewResults"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewPublishResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewPublishResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InterviewPublishResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/applications/{applicationId}/result-history": {
+            "get": {
+                "tags": [
+                    "InterviewResults"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ResultHistoryResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ResultHistoryResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ResultHistoryResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/criteria": {
+            "get": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CriterionResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CriterionResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CriterionResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCriterionRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCriterionRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCriterionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/criteria/{criterionId}": {
+            "put": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "criterionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCriterionRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCriterionRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCriterionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CriterionResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/applications/{applicationId}/evaluations": {
+            "get": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvaluationResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvaluationResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvaluationResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveEvaluationRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveEvaluationRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveEvaluationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/evaluations/{evaluationId}": {
+            "put": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "evaluationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveEvaluationRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveEvaluationRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveEvaluationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/evaluations/{evaluationId}/submit": {
+            "post": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "evaluationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/evaluation-viewers": {
+            "get": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvaluationViewerResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvaluationViewerResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvaluationViewerResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantEvaluationViewerRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantEvaluationViewerRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantEvaluationViewerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationViewerResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationViewerResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvaluationViewerResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/evaluation-viewers/{grantId}": {
+            "delete": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "grantId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/clubs/{clubId}/email-deliveries": {
+            "get": {
+                "tags": [
+                    "EmailDeliveries"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EmailDeliveryResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EmailDeliveryResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EmailDeliveryResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/email-deliveries/{deliveryId}/retry": {
+            "post": {
+                "tags": [
+                    "EmailDeliveries"
+                ],
+                "parameters": [
+                    {
+                        "name": "deliveryId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EmailDeliveryResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EmailDeliveryResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EmailDeliveryResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/dev/login": {
+            "post": {
+                "tags": [
+                    "Dev"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DevLoginRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DevLoginRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DevLoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DevLoginResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DevLoginResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DevLoginResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/clubs": {
+            "get": {
+                "tags": [
+                    "Clubs"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicClubResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicClubResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicClubResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/clubs/{slug}": {
+            "get": {
+                "tags": [
+                    "Clubs"
+                ],
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicClubResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicClubResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicClubResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/clubs/{clubId}/campaigns": {
+            "get": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CampaignStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CampaignResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CampaignResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CampaignResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}": {
+            "get": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/publish": {
+            "post": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/close": {
+            "post": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/cancel": {
+            "post": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/public/campaigns": {
+            "get": {
+                "tags": [
+                    "PublicCampaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "clubId",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicCampaignResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicCampaignResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublicCampaignResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/campaigns/{campaignId}": {
+            "get": {
+                "tags": [
+                    "PublicCampaigns"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicCampaignResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicCampaignResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicCampaignResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/my-application/slots": {
+            "get": {
+                "tags": [
+                    "MyBooking"
+                ],
+                "parameters": [
+                    {
+                        "name": "X-Access-Token",
+                        "in": "header",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MySlotsResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MySlotsResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MySlotsResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/my-application/booking": {
+            "post": {
+                "tags": [
+                    "MyBooking"
+                ],
+                "parameters": [
+                    {
+                        "name": "X-Access-Token",
+                        "in": "header",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookSlotRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookSlotRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookSlotRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyBookingResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyBookingResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyBookingResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/my-application/booking/change": {
+            "post": {
+                "tags": [
+                    "MyBooking"
+                ],
+                "parameters": [
+                    {
+                        "name": "X-Access-Token",
+                        "in": "header",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeSlotRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeSlotRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeSlotRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyBookingResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyBookingResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyBookingResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/applications/{applicationId}/booking-history": {
+            "get": {
+                "tags": [
+                    "BookingHistory"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BookingHistoryResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BookingHistoryResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BookingHistoryResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/google": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GoogleSignInRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GoogleSignInRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GoogleSignInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignInResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignInResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignInResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/slots/{slotId}/assignments": {
+            "get": {
+                "tags": [
+                    "InterviewAssignments"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AssignmentResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AssignmentResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AssignmentResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "InterviewAssignments"
+                ],
+                "parameters": [
+                    {
+                        "name": "slotId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignInterviewerRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignInterviewerRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignInterviewerRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssignmentResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssignmentResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssignmentResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/assignments/{assignmentId}/cancel": {
+            "post": {
+                "tags": [
+                    "InterviewAssignments"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignmentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/me/schedule": {
+            "get": {
+                "tags": [
+                    "InterviewAssignments"
+                ],
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "null",
+                                "string"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "null",
+                                "string"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ScheduleItemResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ScheduleItemResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ScheduleItemResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/my-application": {
+            "get": {
+                "tags": [
+                    "MyApplication"
+                ],
+                "parameters": [
+                    {
+                        "name": "X-Access-Token",
+                        "in": "header",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyApplicationResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyApplicationResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MyApplicationResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/campaigns/{campaignId}/applications": {
+            "post": {
+                "tags": [
+                    "PublicApplications"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SubmitApplicationRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SubmitApplicationRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SubmitApplicationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApplicationSubmittedResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApplicationSubmittedResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApplicationSubmittedResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/campaigns/{campaignId}/applications": {
+            "get": {
+                "tags": [
+                    "StaffApplications"
+                ],
+                "parameters": [
+                    {
+                        "name": "campaignId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ApplicationSummaryResponse"
+                                    }
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ApplicationSummaryResponse"
+                                    }
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ApplicationSummaryResponse"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/applications/{applicationId}": {
+            "get": {
+                "tags": [
+                    "StaffApplications"
+                ],
+                "parameters": [
+                    {
+                        "name": "applicationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApplicationDetailResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApplicationDetailResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApplicationDetailResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ApplicantStatus": {
+                "enum": [
+                    "SUBMITTED",
+                    "SCREENING_FAILED",
+                    "INTERVIEW_INVITED",
+                    "INTERVIEW_BOOKED",
+                    "ACCEPTED",
+                    "REJECTED"
+                ]
+            },
+            "ApplicationBookingResponse": {
+                "required": [
+                    "bookingId",
+                    "slotId",
+                    "startAt",
+                    "endAt",
+                    "mode",
+                    "location",
+                    "meetUrl"
+                ],
+                "type": "object",
+                "properties": {
+                    "bookingId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slotId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/SlotMode"
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "meetUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "ApplicationDetailResponse": {
+                "required": [
+                    "id",
+                    "campaignId",
+                    "campaignTitle",
+                    "clubId",
+                    "clubName",
+                    "fullName",
+                    "studentId",
+                    "major",
+                    "semester",
+                    "email",
+                    "phoneNumber",
+                    "facebookUrl",
+                    "consentVersion",
+                    "consentText",
+                    "consentedAt",
+                    "submittedAt",
+                    "screeningDecision",
+                    "screeningNote",
+                    "screeningPublished",
+                    "bookingDeadline",
+                    "booking",
+                    "interviewDecision",
+                    "interviewNote",
+                    "interviewPublished"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignTitle": {
+                        "type": "string"
+                    },
+                    "clubId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubName": {
+                        "type": "string"
+                    },
+                    "fullName": {
+                        "type": "string"
+                    },
+                    "studentId": {
+                        "type": "string"
+                    },
+                    "major": {
+                        "type": "string"
+                    },
+                    "semester": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "phoneNumber": {
+                        "type": "string"
+                    },
+                    "facebookUrl": {
+                        "type": "string"
+                    },
+                    "consentVersion": {
+                        "type": "string"
+                    },
+                    "consentText": {
+                        "type": "string"
+                    },
+                    "consentedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "screeningDecision": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RoundDecision"
+                            }
+                        ]
+                    },
+                    "screeningNote": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "screeningPublished": {
+                        "type": "boolean"
+                    },
+                    "bookingDeadline": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "booking": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/ApplicationBookingResponse"
+                            }
+                        ]
+                    },
+                    "interviewDecision": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RoundDecision"
+                            }
+                        ]
+                    },
+                    "interviewNote": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "interviewPublished": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ApplicationSubmittedResponse": {
+                "required": [
+                    "id",
+                    "campaignId",
+                    "submittedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "ApplicationSummaryResponse": {
+                "required": [
+                    "id",
+                    "campaignId",
+                    "fullName",
+                    "studentId",
+                    "major",
+                    "semester",
+                    "email",
+                    "phoneNumber",
+                    "facebookUrl",
+                    "submittedAt",
+                    "screeningDecision",
+                    "screeningPublished",
+                    "invited",
+                    "bookedSlotId",
+                    "bookedSlotStartAt",
+                    "interviewDecision",
+                    "interviewPublished"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "string"
+                    },
+                    "studentId": {
+                        "type": "string"
+                    },
+                    "major": {
+                        "type": "string"
+                    },
+                    "semester": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "phoneNumber": {
+                        "type": "string"
+                    },
+                    "facebookUrl": {
+                        "type": "string"
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "screeningDecision": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RoundDecision"
+                            }
+                        ]
+                    },
+                    "screeningPublished": {
+                        "type": "boolean"
+                    },
+                    "invited": {
+                        "type": "boolean"
+                    },
+                    "bookedSlotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "bookedSlotStartAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "interviewDecision": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RoundDecision"
+                            }
+                        ]
+                    },
+                    "interviewPublished": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "AssignInterviewerRequest": {
+                "required": [
+                    "permissionId"
+                ],
+                "type": "object",
+                "properties": {
+                    "permissionId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    }
+                }
+            },
+            "AssignmentResponse": {
+                "required": [
+                    "id",
+                    "slotId",
+                    "permissionId",
+                    "interviewerEmail",
+                    "status",
+                    "assignedBy",
+                    "assignedAt",
+                    "cancelledBy",
+                    "cancelledAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slotId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "permissionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "interviewerEmail": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/AssignmentStatus"
+                    },
+                    "assignedBy": {
+                        "type": "string"
+                    },
+                    "assignedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "cancelledBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "cancelledAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AssignmentStatus": {
+                "enum": [
+                    "ACTIVE",
+                    "CANCELLED"
+                ]
+            },
+            "AvailableSlotResponse": {
+                "required": [
+                    "id",
+                    "startAt",
+                    "endAt",
+                    "mode",
+                    "location",
+                    "remainingSeats",
+                    "isFull"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/SlotMode"
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "remainingSeats": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "isFull": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "BookingAction": {
+                "enum": [
+                    "BOOKED",
+                    "CHANGED",
+                    "CANCELLED"
+                ]
+            },
+            "BookingHistoryResponse": {
+                "required": [
+                    "id",
+                    "action",
+                    "oldSlotId",
+                    "oldSlotStartAt",
+                    "newSlotId",
+                    "newSlotStartAt",
+                    "actor",
+                    "createdAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/BookingAction"
+                    },
+                    "oldSlotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "oldSlotStartAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "newSlotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "newSlotStartAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "actor": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "BookSlotRequest": {
+                "required": [
+                    "slotId",
+                    "idempotencyKey"
+                ],
+                "type": "object",
+                "properties": {
+                    "slotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "idempotencyKey": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "CampaignRequest": {
+                "required": [
+                    "title",
+                    "description",
+                    "openAt",
+                    "closeAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "openAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "closeAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "CampaignResponse": {
+                "required": [
+                    "id",
+                    "clubId",
+                    "clubName",
+                    "title",
+                    "description",
+                    "status",
+                    "openAt",
+                    "closeAt",
+                    "isAcceptingApplications",
+                    "rounds",
+                    "applicationCount",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubName": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CampaignStatus"
+                    },
+                    "openAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "closeAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "isAcceptingApplications": {
+                        "type": "boolean"
+                    },
+                    "rounds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CampaignRoundResponse"
+                        }
+                    },
+                    "applicationCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "createdBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "CampaignRoundResponse": {
+                "required": [
+                    "roundType",
+                    "order",
+                    "name"
+                ],
+                "type": "object",
+                "properties": {
+                    "roundType": {
+                        "$ref": "#/components/schemas/RoundType"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "CampaignStatsResponse": {
+                "required": [
+                    "totalApplications",
+                    "screeningPass",
+                    "screeningFail",
+                    "screeningUndecided",
+                    "invited",
+                    "booked",
+                    "interviewPass",
+                    "interviewFail",
+                    "interviewUndecided",
+                    "rates",
+                    "note"
+                ],
+                "type": "object",
+                "properties": {
+                    "totalApplications": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "screeningPass": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "screeningFail": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "screeningUndecided": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "invited": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "booked": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "interviewPass": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "interviewFail": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "interviewUndecided": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "rates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StatRateResponse"
+                        }
+                    },
+                    "note": {
+                        "type": "string"
+                    }
+                }
+            },
+            "CampaignStatus": {
+                "enum": [
+                    "DRAFT",
+                    "PUBLISHED",
+                    "CLOSED",
+                    "CANCELLED"
+                ]
+            },
+            "ChangeSlotRequest": {
+                "required": [
+                    "newSlotId",
+                    "idempotencyKey"
+                ],
+                "type": "object",
+                "properties": {
+                    "newSlotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "idempotencyKey": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "CreateCriterionRequest": {
+                "required": [
+                    "name",
+                    "description",
+                    "minScore",
+                    "maxScore",
+                    "order"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "minScore": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "maxScore": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    }
+                }
+            },
+            "CriterionAverageResponse": {
+                "required": [
+                    "criterionId",
+                    "average"
+                ],
+                "type": "object",
+                "properties": {
+                    "criterionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "average": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    }
+                }
+            },
+            "CriterionResponse": {
+                "required": [
+                    "id",
+                    "campaignId",
+                    "name",
+                    "description",
+                    "minScore",
+                    "maxScore",
+                    "order",
+                    "isActive"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "minScore": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "maxScore": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "isActive": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "DevLoginRequest": {
+                "required": [
+                    "email"
+                ],
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "DevLoginResponse": {
+                "required": [
+                    "accessToken",
+                    "expiresAt",
+                    "email",
+                    "isSystemAdmin"
+                ],
+                "type": "object",
+                "properties": {
+                    "accessToken": {
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "isSystemAdmin": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "EmailDeliveryResponse": {
+                "required": [
+                    "id",
+                    "type",
+                    "idempotencyKey",
+                    "toEmail",
+                    "subject",
+                    "status",
+                    "attemptCount",
+                    "lastError",
+                    "applicationId",
+                    "createdAt",
+                    "updatedAt",
+                    "sentAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/EmailType"
+                    },
+                    "idempotencyKey": {
+                        "type": "string"
+                    },
+                    "toEmail": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/EmailDeliveryStatus"
+                    },
+                    "attemptCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "lastError": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "applicationId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "sentAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "EmailDeliveryStatus": {
+                "enum": [
+                    "SENDING",
+                    "SENT",
+                    "FAILED"
+                ]
+            },
+            "EmailType": {
+                "enum": [
+                    "APPLICATION_RECEIVED",
+                    "INTERVIEW_INVITATION",
+                    "SCREENING_FAILED",
+                    "BOOKING_CONFIRMED",
+                    "FINAL_RESULT"
+                ]
+            },
+            "EvaluationResponse": {
+                "required": [
+                    "id",
+                    "applicationId",
+                    "slotId",
+                    "interviewerEmail",
+                    "status",
+                    "comment",
+                    "createdAt",
+                    "updatedAt",
+                    "submittedAt",
+                    "isMine",
+                    "scores"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "applicationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slotId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "interviewerEmail": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/EvaluationStatus"
+                    },
+                    "comment": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "submittedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "isMine": {
+                        "type": "boolean"
+                    },
+                    "scores": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvaluationScoreResponse"
+                        }
+                    }
+                }
+            },
+            "EvaluationScoreRequest": {
+                "required": [
+                    "criterionId",
+                    "score",
+                    "comment"
+                ],
+                "type": "object",
+                "properties": {
+                    "criterionId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "score": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "comment": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "EvaluationScoreResponse": {
+                "required": [
+                    "criterionId",
+                    "criterionName",
+                    "score",
+                    "comment"
+                ],
+                "type": "object",
+                "properties": {
+                    "criterionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "criterionName": {
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "comment": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "EvaluationStatus": {
+                "enum": [
+                    "DRAFT",
+                    "SUBMITTED"
+                ]
+            },
+            "EvaluationViewerResponse": {
+                "required": [
+                    "id",
+                    "campaignId",
+                    "permissionId",
+                    "email",
+                    "status",
+                    "grantedBy",
+                    "grantedAt",
+                    "revokedBy",
+                    "revokedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "permissionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/PermissionStatus"
+                    },
+                    "grantedBy": {
+                        "type": "string"
+                    },
+                    "grantedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "revokedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "revokedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "GoogleSignInRequest": {
+                "required": [
+                    "idToken"
+                ],
+                "type": "object",
+                "properties": {
+                    "idToken": {
+                        "type": "string"
+                    }
+                }
+            },
+            "GrantEvaluationViewerRequest": {
+                "required": [
+                    "permissionId"
+                ],
+                "type": "object",
+                "properties": {
+                    "permissionId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    }
+                }
+            },
+            "GrantManagerRequest": {
+                "required": [
+                    "email"
+                ],
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "GrantStaffRequest": {
+                "required": [
+                    "email",
+                    "role"
+                ],
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "role": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "InterviewPublishResponse": {
+                "required": [
+                    "publishedCount",
+                    "passCount",
+                    "failCount"
+                ],
+                "type": "object",
+                "properties": {
+                    "publishedCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "passCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "failCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "InterviewResultResponse": {
+                "required": [
+                    "applicationId",
+                    "decision",
+                    "note",
+                    "decidedBy",
+                    "decidedAt",
+                    "isPublished",
+                    "publishedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "applicationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "decision": {
+                        "$ref": "#/components/schemas/RoundDecision"
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "decidedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "decidedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "isPublished": {
+                        "type": "boolean"
+                    },
+                    "publishedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "InterviewSummaryResponse": {
+                "required": [
+                    "criteria",
+                    "rows"
+                ],
+                "type": "object",
+                "properties": {
+                    "criteria": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CriterionResponse"
+                        }
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InterviewSummaryRowResponse"
+                        }
+                    }
+                }
+            },
+            "InterviewSummaryRowResponse": {
+                "required": [
+                    "applicationId",
+                    "fullName",
+                    "studentId",
+                    "email",
+                    "slotId",
+                    "slotStartAt",
+                    "submittedEvaluations",
+                    "draftEvaluations",
+                    "averageTotal",
+                    "criterionAverages",
+                    "decision",
+                    "note",
+                    "isPublished"
+                ],
+                "type": "object",
+                "properties": {
+                    "applicationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "string"
+                    },
+                    "studentId": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "slotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "slotStartAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "submittedEvaluations": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "draftEvaluations": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "averageTotal": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "criterionAverages": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CriterionAverageResponse"
+                        }
+                    },
+                    "decision": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/RoundDecision"
+                            }
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "isPublished": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "MeClubResponse": {
+                "required": [
+                    "clubId",
+                    "name",
+                    "roles"
+                ],
+                "type": "object",
+                "properties": {
+                    "clubId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StaffRole"
+                        }
+                    }
+                }
+            },
+            "MeResponse": {
+                "required": [
+                    "id",
+                    "email",
+                    "name",
+                    "isSystemAdmin",
+                    "clubs"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "isSystemAdmin": {
+                        "type": "boolean"
+                    },
+                    "clubs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MeClubResponse"
+                        }
+                    }
+                }
+            },
+            "MyApplicationResponse": {
+                "required": [
+                    "applicationId",
+                    "fullName",
+                    "studentId",
+                    "campaignId",
+                    "campaignTitle",
+                    "clubName",
+                    "submittedAt",
+                    "status",
+                    "bookingDeadline",
+                    "booking"
+                ],
+                "type": "object",
+                "properties": {
+                    "applicationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "fullName": {
+                        "type": "string"
+                    },
+                    "studentId": {
+                        "type": "string"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignTitle": {
+                        "type": "string"
+                    },
+                    "clubName": {
+                        "type": "string"
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ApplicantStatus"
+                    },
+                    "bookingDeadline": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "booking": {
+                        "oneOf": [
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "$ref": "#/components/schemas/MyBookingSlotResponse"
+                            }
+                        ]
+                    }
+                }
+            },
+            "MyBookingResponse": {
+                "required": [
+                    "booking",
+                    "replayed"
+                ],
+                "type": "object",
+                "properties": {
+                    "booking": {
+                        "$ref": "#/components/schemas/MyBookingSlotResponse"
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "MyBookingSlotResponse": {
+                "required": [
+                    "bookingId",
+                    "slotId",
+                    "startAt",
+                    "endAt",
+                    "mode",
+                    "location",
+                    "meetUrl"
+                ],
+                "type": "object",
+                "properties": {
+                    "bookingId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slotId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/SlotMode"
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "meetUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "MySlotsResponse": {
+                "required": [
+                    "bookingDeadline",
+                    "canBook",
+                    "currentSlotId",
+                    "slots"
+                ],
+                "type": "object",
+                "properties": {
+                    "bookingDeadline": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "canBook": {
+                        "type": "boolean"
+                    },
+                    "currentSlotId": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "uuid"
+                    },
+                    "slots": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AvailableSlotResponse"
+                        }
+                    }
+                }
+            },
+            "PermissionStatus": {
+                "enum": [
+                    "ACTIVE",
+                    "REVOKED"
+                ]
+            },
+            "PublicCampaignResponse": {
+                "required": [
+                    "id",
+                    "clubId",
+                    "clubName",
+                    "clubSlug",
+                    "title",
+                    "description",
+                    "status",
+                    "openAt",
+                    "closeAt",
+                    "isAcceptingApplications",
+                    "rounds"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubName": {
+                        "type": "string"
+                    },
+                    "clubSlug": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CampaignStatus"
+                    },
+                    "openAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "closeAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "isAcceptingApplications": {
+                        "type": "boolean"
+                    },
+                    "rounds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CampaignRoundResponse"
+                        }
+                    }
+                }
+            },
+            "PublicClubResponse": {
+                "required": [
+                    "id",
+                    "slug",
+                    "name",
+                    "description",
+                    "logoUrl"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "logoUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "PublishScreeningRequest": {
+                "required": [
+                    "bookingDeadline"
+                ],
+                "type": "object",
+                "properties": {
+                    "bookingDeadline": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "ResultHistoryResponse": {
+                "required": [
+                    "id",
+                    "roundType",
+                    "oldDecision",
+                    "newDecision",
+                    "reason",
+                    "changedBy",
+                    "changedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "roundType": {
+                        "$ref": "#/components/schemas/RoundType"
+                    },
+                    "oldDecision": {
+                        "$ref": "#/components/schemas/RoundDecision"
+                    },
+                    "newDecision": {
+                        "$ref": "#/components/schemas/RoundDecision"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "changedBy": {
+                        "type": "string"
+                    },
+                    "changedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "RoundDecision": {
+                "enum": [
+                    "PENDING",
+                    "PASS",
+                    "FAIL"
+                ]
+            },
+            "RoundType": {
+                "enum": [
+                    "SCREENING",
+                    "INTERVIEW"
+                ]
+            },
+            "SaveEvaluationRequest": {
+                "required": [
+                    "comment",
+                    "scores"
+                ],
+                "type": "object",
+                "properties": {
+                    "comment": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "scores": {
+                        "type": [
+                            "null",
+                            "array"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/EvaluationScoreRequest"
+                        }
+                    }
+                }
+            },
+            "SaveInterviewResultRequest": {
+                "required": [
+                    "decision",
+                    "note",
+                    "reason"
+                ],
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "SaveScreeningResultRequest": {
+                "required": [
+                    "decision",
+                    "note"
+                ],
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "ScheduleItemResponse": {
+                "required": [
+                    "assignmentId",
+                    "slotId",
+                    "startAt",
+                    "endAt",
+                    "mode",
+                    "location",
+                    "meetUrl",
+                    "campaignId",
+                    "campaignTitle",
+                    "clubId",
+                    "clubName"
+                ],
+                "type": "object",
+                "properties": {
+                    "assignmentId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "slotId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/SlotMode"
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "meetUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignTitle": {
+                        "type": "string"
+                    },
+                    "clubId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubName": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ScreeningPublishResponse": {
+                "required": [
+                    "publishedCount",
+                    "passCount",
+                    "failCount",
+                    "invitationCount"
+                ],
+                "type": "object",
+                "properties": {
+                    "publishedCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "passCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "failCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "invitationCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                }
+            },
+            "ScreeningResultResponse": {
+                "required": [
+                    "applicationId",
+                    "decision",
+                    "note",
+                    "decidedBy",
+                    "decidedAt",
+                    "isPublished",
+                    "publishedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "applicationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "decision": {
+                        "$ref": "#/components/schemas/RoundDecision"
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "decidedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "decidedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "isPublished": {
+                        "type": "boolean"
+                    },
+                    "publishedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "SignInResponse": {
+                "required": [
+                    "accessToken",
+                    "expiresAt",
+                    "me"
+                ],
+                "type": "object",
+                "properties": {
+                    "accessToken": {
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "me": {
+                        "$ref": "#/components/schemas/MeResponse"
+                    }
+                }
+            },
+            "SlotMode": {
+                "enum": [
+                    "IN_PERSON",
+                    "ONLINE"
+                ]
+            },
+            "SlotRequest": {
+                "required": [
+                    "startAt",
+                    "endAt",
+                    "capacity",
+                    "mode",
+                    "location",
+                    "meetUrl",
+                    "note"
+                ],
+                "type": "object",
+                "properties": {
+                    "startAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "endAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    },
+                    "capacity": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "mode": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "meetUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
+            "SlotResponse": {
+                "required": [
+                    "id",
+                    "campaignId",
+                    "startAt",
+                    "endAt",
+                    "capacity",
+                    "mode",
+                    "location",
+                    "meetUrl",
+                    "note",
+                    "status",
+                    "createdBy",
+                    "createdAt",
+                    "updatedAt",
+                    "cancelledBy",
+                    "cancelledAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "capacity": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/SlotMode"
+                    },
+                    "location": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "meetUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/SlotStatus"
+                    },
+                    "createdBy": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "cancelledBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "cancelledAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "SlotStatus": {
+                "enum": [
+                    "ACTIVE",
+                    "CANCELLED"
+                ]
+            },
+            "StaffPermissionResponse": {
+                "required": [
+                    "id",
+                    "clubId",
+                    "email",
+                    "role",
+                    "status",
+                    "grantedBy",
+                    "grantedAt",
+                    "revokedBy",
+                    "revokedAt"
+                ],
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clubId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/StaffRole"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/PermissionStatus"
+                    },
+                    "grantedBy": {
+                        "type": "string"
+                    },
+                    "grantedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "revokedBy": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "revokedAt": {
+                        "type": [
+                            "null",
+                            "string"
+                        ],
+                        "format": "date-time"
+                    }
+                }
+            },
+            "StaffRole": {
+                "enum": [
+                    "CLUB_MANAGER",
+                    "RECRUITER",
+                    "INTERVIEWER"
+                ]
+            },
+            "StatRateResponse": {
+                "required": [
+                    "key",
+                    "label",
+                    "numerator",
+                    "denominator",
+                    "percent",
+                    "display"
+                ],
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "numerator": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "denominator": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "percent": {
+                        "type": [
+                            "null",
+                            "number"
+                        ],
+                        "format": "double"
+                    },
+                    "display": {
+                        "type": "string"
+                    }
+                }
+            },
+            "SubmitApplicationRequest": {
+                "required": [
+                    "fullName",
+                    "studentId",
+                    "major",
+                    "semester",
+                    "email",
+                    "phoneNumber",
+                    "facebookUrl",
+                    "consentAccepted"
+                ],
+                "type": "object",
+                "properties": {
+                    "fullName": {
+                        "type": "string"
+                    },
+                    "studentId": {
+                        "type": "string"
+                    },
+                    "major": {
+                        "type": "string"
+                    },
+                    "semester": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "phoneNumber": {
+                        "type": "string"
+                    },
+                    "facebookUrl": {
+                        "type": "string"
+                    },
+                    "consentAccepted": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "UpdateCriterionRequest": {
+                "required": [
+                    "name",
+                    "description",
+                    "minScore",
+                    "maxScore",
+                    "order",
+                    "isActive"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "minScore": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "maxScore": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "order": {
+                        "type": [
+                            "null",
+                            "integer"
+                        ],
+                        "format": "int32"
+                    },
+                    "isActive": {
+                        "type": [
+                            "null",
+                            "boolean"
+                        ]
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "Bearer": {
+                "type": "http",
+                "description": "Staff JWT (Development: POST /api/dev/login).",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    },
+    "security": [
+        {
+            "Bearer": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "CampaignStats"
+        },
+        {
+            "name": "StaffPermissions"
+        },
+        {
+            "name": "Me"
+        },
+        {
+            "name": "InterviewSlots"
+        },
+        {
+            "name": "Screening"
+        },
+        {
+            "name": "InterviewResults"
+        },
+        {
+            "name": "Evaluations"
+        },
+        {
+            "name": "EmailDeliveries"
+        },
+        {
+            "name": "Dev"
+        },
+        {
+            "name": "Clubs"
+        },
+        {
+            "name": "Campaigns"
+        },
+        {
+            "name": "PublicCampaigns"
+        },
+        {
+            "name": "MyBooking"
+        },
+        {
+            "name": "BookingHistory"
+        },
+        {
+            "name": "Auth"
+        },
+        {
+            "name": "InterviewAssignments"
+        },
+        {
+            "name": "MyApplication"
+        },
+        {
+            "name": "PublicApplications"
+        },
+        {
+            "name": "StaffApplications"
+        }
+    ]
+}
