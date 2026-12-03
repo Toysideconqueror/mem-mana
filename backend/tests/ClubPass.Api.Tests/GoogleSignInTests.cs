@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ClubPass.Api.Features.Auth;
 using ClubPass.Api.Features.Staff;
+using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Google;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -125,6 +126,62 @@ public sealed class GoogleSignInTests(ApiFactory factory) : IClassFixture<ApiFac
         var response = await Client().PostAsJsonAsync(Url, new { });
 
         await FoundationTests.AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+    }
+
+    [Fact]
+    public async Task ClubStaffWithActivePermission_SignsIn_AndMeListsTheClub()
+    {
+        await GrantAsync("recruiter.t5@gmail.com", StaffRole.Recruiter);
+
+        var response = await Client().PostAsJsonAsync(Url, new { idToken = "ok:sub-recruiter:Recruiter.T5@Gmail.com" });
+
+        response.EnsureSuccessStatusCode();
+        var me = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("me");
+        Assert.False(me.GetProperty("isSystemAdmin").GetBoolean());
+        var club = Assert.Single(me.GetProperty("clubs").EnumerateArray());
+        Assert.Equal(DemoDataSeeder.MediaClubId, club.GetProperty("clubId").GetGuid());
+        Assert.Equal(["RECRUITER"], club.GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
+    }
+
+    [Fact]
+    public async Task RevokedPermission_IsRefusedAtTheNextSignIn()
+    {
+        var permissionId = await GrantAsync("interviewer.t5@gmail.com", StaffRole.Interviewer);
+        var client = Client();
+        const string idToken = "ok:sub-interviewer:interviewer.t5@gmail.com";
+        (await client.PostAsJsonAsync(Url, new { idToken })).EnsureSuccessStatusCode();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().ClubUserPermissions
+                .Where(permission => permission.Id == permissionId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(permission => permission.Status, PermissionStatus.Revoked)
+                    .SetProperty(permission => permission.RevokedBy, ApiFactory.SystemAdminEmail)
+                    .SetProperty(permission => permission.RevokedAt, DateTime.UtcNow));
+        }
+
+        var again = await client.PostAsJsonAsync(Url, new { idToken });
+
+        await FoundationTests.AssertErrorAsync(again, HttpStatusCode.Forbidden, AuthService.PermissionRevoked);
+    }
+
+    private async Task<Guid> GrantAsync(string email, StaffRole role)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var permission = new ClubUserPermission
+        {
+            Id = Guid.CreateVersion7(),
+            ClubId = DemoDataSeeder.MediaClubId,
+            Email = email,
+            Role = role,
+            GrantedBy = ApiFactory.SystemAdminEmail,
+            GrantedAt = DateTime.UtcNow
+        };
+        db.ClubUserPermissions.Add(permission);
+        await db.SaveChangesAsync();
+        return permission.Id;
     }
 }
 

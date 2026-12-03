@@ -14,6 +14,7 @@ public sealed class AuthService(
     public const string GoogleTokenInvalid = "GOOGLE_TOKEN_INVALID";
     public const string GoogleEmailNotVerified = "GOOGLE_EMAIL_NOT_VERIFIED";
     public const string AccessNotGranted = "ACCESS_NOT_GRANTED";
+    public const string PermissionRevoked = "PERMISSION_REVOKED";
 
     /// <summary>
     /// Google Sign-In for club staff. Order matters: verify the token, then check that this Gmail was
@@ -39,10 +40,14 @@ public sealed class AuthService(
         }
 
         var email = EmailAddress.Normalize(identity.Email);
-        if (!await access.HasStaffAccessAsync(email))
+        switch (await access.GetStaffAccessAsync(email))
         {
-            throw ApiException.Forbidden(AccessNotGranted,
-                "Gmail này chưa được cấp quyền quản trị. Liên hệ Quản lý CLB để được cấp quyền.");
+            case StaffAccess.None:
+                throw ApiException.Forbidden(AccessNotGranted,
+                    "Gmail này chưa được cấp quyền quản trị. Liên hệ Quản lý CLB để được cấp quyền.");
+            case StaffAccess.Revoked:
+                throw ApiException.Forbidden(PermissionRevoked,
+                    "Quyền của Gmail này đã bị thu hồi. Liên hệ Quản lý CLB nếu cần cấp lại.");
         }
 
         var (user, token) = await staffAccounts.SignInWithGoogleAsync(email, identity.Name, identity.Subject);
