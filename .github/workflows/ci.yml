@@ -72,9 +72,6 @@ jobs:
   e2e:
     name: E2E (Playwright)
     needs: [api, web]
-    # Paused while the backend is rebuilt (ClubPass.Api, new API contract): the current spec targets the
-    # old API. Re-enable at M4 with the new end-to-end scenario.
-    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -111,6 +108,8 @@ jobs:
       - name: Install & Build Web
         env:
           NEXT_PUBLIC_API_URL: http://localhost:5000
+          # Development-only email sign-in (POST /api/dev/login) instead of Google, for the E2E actors.
+          NEXT_PUBLIC_ENABLE_DEV_LOGIN: "true"
         run: |
           pnpm --dir frontend install --frozen-lockfile
           pnpm --dir frontend build
@@ -125,6 +124,11 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Development
           ASPNETCORE_URLS: http://localhost:5000
           Cors__AllowedOrigins: http://localhost:3000
+          Auth__SystemAdminEmails: admin.clubpass@gmail.com
+          App__PublicWebUrl: http://localhost:3000
+          # Emails are written as files in Development; the spec reads the applicant's status link from them.
+          Email__DevOutputDirectory: /tmp/clubpass-emails
+          E2E_EMAIL_DIR: /tmp/clubpass-emails
           NEXT_PUBLIC_API_URL: http://localhost:5000
           E2E_BASE_URL: http://localhost:3000
         run: |

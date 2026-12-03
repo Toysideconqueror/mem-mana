@@ -16,5 +16,7 @@ export default defineConfig({
     locale: "vi-VN",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Optional: reuse a Chromium that is already installed instead of `playwright install`.
+    launchOptions: process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
   },
 });

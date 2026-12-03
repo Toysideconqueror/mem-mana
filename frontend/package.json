@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "gen:api": "openapi-typescript src/lib/api/generated/openapi.json -o src/lib/api/generated/schema.ts"
   },
   "dependencies": {
     "next": "^15.1.0",
@@ -23,6 +24,7 @@
     "eslint": "^9.18.0",
     "eslint-config-next": "^15.1.0",
     "jsdom": "^26.0.0",
+    "openapi-typescript": "7.13.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   }

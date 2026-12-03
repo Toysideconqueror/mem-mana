@@ -1,0 +1,27 @@
+import { errorText } from "@/lib/labels";
+
+/** Error box for a failed load or action; shows the API's message for its stable error code. */
+export function ErrorAlert({ error, fallback }: { error: unknown; fallback?: string }) {
+  if (error === undefined || error === null) return null;
+  return (
+    <div role="alert" className="cp-alert cp-alert-danger">
+      {errorText(error, fallback)}
+    </div>
+  );
+}
+
+export function SuccessAlert({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="status" className="cp-alert cp-alert-ok">
+      {children}
+    </div>
+  );
+}
+
+export function InfoAlert({ children }: { children: React.ReactNode }) {
+  return <div className="cp-alert cp-alert-info">{children}</div>;
+}
+
+export function EmptyState({ children }: { children: React.ReactNode }) {
+  return <p className="muted small" style={{ margin: 0 }}>{children}</p>;
+}

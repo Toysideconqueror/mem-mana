@@ -1,220 +1,214 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
 
 /**
- * Full 2-round recruitment flow across all 4 actors (Task 9, Step 1).
+ * Full 2-round recruitment flow across all 4 actors (System Admin, Club Manager, Recruiter, Interviewer) plus
+ * 2 applicants, driven only through the UI.
  *
- * Needs the seeded demo accounts (Database__AutoMigrate=true seeds them) and a frontend whose
- * NEXT_PUBLIC_API_URL points at the API. Every run creates its own campaign, slots and applicant,
- * so it can be re-run against the same database (including production) without clean-up.
+ * Needs the API in Development (POST /api/dev/login, demo club "CLB Truyền thông" from Seed:DemoData, emails
+ * written as files to Email:DevOutputDirectory) and a web build with NEXT_PUBLIC_ENABLE_DEV_LOGIN=true.
+ * E2E_EMAIL_DIR must point at the same folder as the API's Email__DevOutputDirectory, because the applicant's
+ * status link only exists in their email. Every run creates its own campaign and uses fresh emails, names
+ * and student ids, so it can be re-run against the same database.
  */
 
-const DEMO_PASSWORD = process.env.E2E_DEMO_PASSWORD ?? "Password123!";
-const ADMIN = "admin@clubpass.vn";
-const MANAGER = "manager@clubpass.vn";
-const INTERVIEWER = "interviewer@clubpass.vn";
-// Seeded interviewer id (DbSeeder.DemoInterviewerId). Club managers assign interviewers by user id.
-const INTERVIEWER_ID = process.env.E2E_INTERVIEWER_ID ?? "33333333-3333-3333-3333-333333333303";
-const SECRET_NOTE = "Secret R1 note";
+const ADMIN = process.env.E2E_ADMIN_EMAIL ?? "admin.clubpass@gmail.com";
+const EMAIL_DIR = process.env.E2E_EMAIL_DIR ?? path.resolve(__dirname, "../../../backend/src/ClubPass.Api/dev-emails");
+const CLUB = "CLB Truyền thông";
 
-const runId = Date.now().toString(36);
-const campaignTitle = `E2E Tuyển 2 vòng ${runId}`;
-const applicantName = `Ứng viên E2E ${runId}`;
-const applicantEmail = `e2e-${runId}@test.clubpass.vn`;
+const run = Date.now().toString(36);
+const MANAGER = `manager.${run}@gmail.com`;
+const RECRUITER = `recruiter.${run}@gmail.com`;
+const INTERVIEWER = `interviewer.${run}@gmail.com`;
+const CAMPAIGN = `Tuyển thử E2E ${run}`;
+const CRITERION = `Giao tiếp ${run}`;
+const applicantName = (i: number) => `Ứng Viên ${i} ${run}`;
 
-/** Unique, far-future slot times per run so repeated runs never overlap the interviewer's earlier slots. */
-function slotTimes() {
-  const base = new Date();
-  base.setSeconds(0, 0);
-  base.setDate(base.getDate() + 60);
-  base.setHours(8, 0);
-  const offsetMinutes = (Math.floor(Date.now() / 1000) % 200_000) * 30;
-  const r1Start = new Date(base.getTime() + offsetMinutes * 60_000);
-  const r1End = new Date(r1Start.getTime() + 30 * 60_000);
-  const r2Start = new Date(r1Start.getTime() + 24 * 60 * 60_000);
-  const r2End = new Date(r2Start.getTime() + 30 * 60_000);
-  return { r1Start, r1End, r2Start, r2End };
-}
+/** yyyy-mm-dd of a moment in Vietnam time (the UI reads datetime-local inputs as +07:00). */
+const vnDate = (ms: number) => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
 
-/** Value for <input type="datetime-local"> in the browser's local time. */
-function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-async function newActor(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext();
-  return { context, page: await context.newPage() };
+async function actor(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => void dialog.accept());
+  return page;
 }
 
 async function login(page: Page, email: string) {
   await page.goto("/login");
-  await page.locator("#email").fill(email);
-  await page.locator("#password").fill(DEMO_PASSWORD);
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await expect(page).not.toHaveURL(/\/login$/);
+  await page.fill("#dev-email", email);
+  await page.click('button:has-text("Đăng nhập thử")');
+  await page.waitForURL(/\/staff/);
 }
 
-test("4 actors complete a 2-round recruitment and private notes never reach the applicant", async ({ browser }) => {
-  const times = slotTimes();
-
-  const admin = await newActor(browser);
-  const manager = await newActor(browser);
-  const interviewer = await newActor(browser);
-  const applicant = await newActor(browser);
-
-  // Record every API response body the applicant receives, to prove the private note never leaks.
-  const applicantResponses: string[] = [];
-  applicant.page.on("response", async (response) => {
-    if (response.url().includes("/api/")) {
-      try {
-        applicantResponses.push(await response.text());
-      } catch {
-        // Redirects / aborted requests have no body.
+/** The status link is only sent by email (#1 on submit); read it from the dev email files. */
+async function statusLink(email: string): Promise<string> {
+  let link: string | null = null;
+  await expect
+    .poll(() => {
+      for (const file of fs.existsSync(EMAIL_DIR) ? fs.readdirSync(EMAIL_DIR) : []) {
+        const body = fs.readFileSync(path.join(EMAIL_DIR, file), "utf8");
+        const match = body.includes(email) ? body.match(/\/status#t=([A-Za-z0-9_-]+)/) : null;
+        if (match) link = `/status#t=${match[1]}`;
       }
-    }
-  });
+      return link;
+    }, { message: `status email for ${email} in ${EMAIL_DIR}` })
+    .not.toBeNull();
+  return link!;
+}
 
-  await test.step("1. Admin sees the club manager and interviewer roles", async () => {
-    await login(admin.page, ADMIN);
-    await admin.page.goto("/admin/users");
-    const managerRow = admin.page.locator("tr", { hasText: MANAGER });
-    await expect(managerRow).toContainText("Ban tuyển CLB");
-    const interviewerRow = admin.page.locator("tr", { hasText: INTERVIEWER });
-    await expect(interviewerRow).toContainText("Người đánh giá");
-  });
-
-  let campaignId = "";
-  await test.step("2. Club manager creates and opens a 2-round campaign with one slot per round", async () => {
-    await login(manager.page, MANAGER);
-    await manager.page.goto("/admin/campaigns/create");
-    await manager.page.locator("#title").fill(campaignTitle);
-    await manager.page.locator("#description").fill("Đợt tuyển tạo tự động bởi bộ test E2E 2 vòng.");
-    await manager.page.getByRole("button", { name: "Tạo đợt tuyển" }).click();
-    await manager.page.waitForURL(/\/admin\/campaigns\/[0-9a-f-]{36}$/);
-    campaignId = manager.page.url().split("/").pop()!;
-
-    await manager.page.goto("/admin/campaigns");
-    const card = manager.page.locator("article", { hasText: campaignTitle });
-    await card.getByRole("button", { name: "Mở đợt" }).click();
-    await expect(card.getByRole("button", { name: "Đóng đợt" })).toBeVisible();
-
-    await manager.page.goto(`/admin/campaigns/${campaignId}/interview-slots`);
-    for (const round of [1, 2] as const) {
-      if (round === 2) {
-        await manager.page.getByRole("button", { name: "Vòng 2", exact: true }).click();
-        await expect(manager.page.getByRole("heading", { name: "Ca phỏng vấn Vòng 2" })).toBeVisible();
-      }
-      await manager.page.locator("#start").fill(toLocalInput(round === 1 ? times.r1Start : times.r2Start));
-      await manager.page.locator("#end").fill(toLocalInput(round === 1 ? times.r1End : times.r2End));
-      await manager.page.locator("#loc").fill(`Phòng E2E V${round}`);
-      await manager.page.locator("#cap").fill("2");
-      await manager.page.getByRole("button", { name: `+ Tạo ca Vòng ${round}` }).click();
-      await expect(manager.page.getByRole("status")).toContainText(`Đã tạo ca phỏng vấn Vòng ${round}`);
-
-      const slotCard = manager.page.locator("article", { hasText: `Phòng E2E V${round}` });
-      await slotCard.getByPlaceholder("Nhập User ID của Interviewer...").fill(INTERVIEWER_ID);
-      await slotCard.getByRole("button", { name: "Phân công" }).click();
-      await expect(manager.page.getByRole("status")).toContainText("Đã phân công");
-      await expect(slotCard).toContainText("Trần Minh");
-    }
-  });
-
-  let applicationId = "";
-  await test.step("3. Applicant registers, applies, is approved for round 1 and books a round 1 slot", async () => {
-    await applicant.page.goto("/register");
-    await applicant.page.locator("#fullName").fill(applicantName);
-    await applicant.page.locator("#email").fill(applicantEmail);
-    await applicant.page.locator("#password").fill("E2ePassword!123");
-    await applicant.page.locator("#studentCode").fill("SE999999");
-    await applicant.page.getByRole("button", { name: "Tạo tài khoản ứng viên" }).click();
-    await expect(applicant.page).not.toHaveURL(/\/register$/);
-
-    await applicant.page.goto(`/campaigns/${campaignId}/apply`);
-    await applicant.page.locator("#motivation").fill("Em muốn tham gia CLB để học hỏi và đóng góp cho cộng đồng.");
-    await applicant.page.getByRole("button", { name: "Gửi hồ sơ" }).click();
-    await applicant.page.waitForURL(/\/my\/applications\/[0-9a-f-]{36}$/);
-    applicationId = applicant.page.url().split("/").pop()!;
-
-    await manager.page.goto(`/admin/campaigns/${campaignId}/applications`);
-    const row = manager.page.locator("tr", { hasText: applicantEmail });
-    await row.getByRole("button", { name: "Mời PV Vòng 1" }).click();
-    await expect(row).toContainText("Đủ điều kiện PV Vòng 1");
-
-    await applicant.page.goto(`/my/applications/${applicationId}/booking`);
-    await expect(applicant.page.getByTestId("tab-round-2")).toBeDisabled();
-    await applicant.page.locator("article", { hasText: "Phòng E2E V1" }).getByRole("button", { name: "Chọn ca này" }).click();
-    await expect(applicant.page.getByRole("status")).toContainText("Đã đặt ca phỏng vấn thành công");
-  });
-
-  await test.step("4. Interviewer scores round 1 with a private note", async () => {
-    await login(interviewer.page, INTERVIEWER);
-    await scoreApplicant(interviewer.page, 1, SECRET_NOTE);
-  });
-
-  await test.step("5. The private note is nowhere in the applicant's page or API responses", async () => {
-    applicantResponses.length = 0;
-    await applicant.page.goto(`/my/applications/${applicationId}`);
-    await expect(applicant.page.getByRole("heading", { name: campaignTitle })).toBeVisible();
-    await expect(applicant.page.getByTestId("public-result-card")).toBeVisible();
-
-    expect(await applicant.page.content()).not.toContain(SECRET_NOTE);
-    expect(applicantResponses.length).toBeGreaterThan(0);
-    for (const body of applicantResponses) {
-      expect(body).not.toContain(SECRET_NOTE);
-    }
-  });
-
-  await test.step("6. Round 1 passed, round 2 booked and scored, final accepted, funnel updated", async () => {
-    await manager.page.goto(`/admin/campaigns/${campaignId}/results`);
-    const row = manager.page.locator("tr", { hasText: applicantEmail });
-    await row.getByRole("button", { name: "Đạt V1 (Mở V2)" }).click();
-    await expect(row).toContainText("Đạt Vòng 1");
-
-    await applicant.page.goto(`/my/applications/${applicationId}/booking`);
-    await expect(applicant.page.getByTestId("tab-round-2")).toBeEnabled();
-    await applicant.page.getByTestId("tab-round-2").click();
-    await applicant.page.locator("article", { hasText: "Phòng E2E V2" }).getByRole("button", { name: "Chọn ca này" }).click();
-    await expect(applicant.page.getByRole("status")).toContainText("Đã đặt ca phỏng vấn thành công");
-
-    await scoreApplicant(interviewer.page, 2, "Chuyên môn vững, đề xuất nhận.");
-
-    await manager.page.goto(`/admin/campaigns/${campaignId}/results`);
-    const finalRow = manager.page.locator("tr", { hasText: applicantEmail });
-    await finalRow.getByRole("button", { name: "Trúng tuyển" }).click();
-    await expect(finalRow.getByRole("button", { name: "Trúng tuyển" })).toHaveCount(0);
-    await expect(finalRow).toContainText("Trúng tuyển");
-
-    const acceptedFunnel = manager.page.locator(".cp-funnel-row", { hasText: "Trúng tuyển chính thức" });
-    const accepted = Number(await acceptedFunnel.locator("strong").innerText());
-    expect(accepted).toBeGreaterThanOrEqual(1);
-
-    applicantResponses.length = 0;
-    await applicant.page.goto(`/my/applications/${applicationId}`);
-    await expect(applicant.page.getByTestId("public-result-card")).toContainText("Trúng tuyển");
-    for (const body of applicantResponses) {
-      expect(body).not.toContain(SECRET_NOTE);
-    }
-  });
-
-  for (const actor of [admin, manager, interviewer, applicant]) {
-    await actor.context.close();
+async function apply(page: Page, campaignId: string, i: number, withValidationError: boolean): Promise<string> {
+  const email = `ung.vien${i}.${run}@gmail.com`;
+  await page.goto(`/campaigns/${campaignId}`);
+  await page.fill("#fullName", applicantName(i));
+  await page.fill("#studentId", `SE${run.slice(-6).toUpperCase()}${i}`);
+  await page.fill("#major", "Kỹ thuật phần mềm");
+  await page.fill("#semester", "Kì 3");
+  await page.fill("#email", email);
+  await page.fill("#phoneNumber", "0912345678");
+  await page.check("input[type=checkbox]");
+  if (withValidationError) {
+    await page.fill("#facebookUrl", "https://example.com/x");
+    await page.click("text=Nộp hồ sơ");
+    await expect(page.locator(".cp-alert-danger")).toBeVisible();
   }
-});
-
-/** Interviewer opens the round's slot of this campaign and saves an evaluation for the E2E applicant. */
-async function scoreApplicant(page: Page, round: 1 | 2, note: string) {
-  await page.goto("/admin/interviews");
-  const slotCard = page.locator("article", { hasText: campaignTitle }).filter({ hasText: `Phòng E2E V${round}` });
-  await slotCard.getByRole("link", { name: /Mở phòng chấm/ }).click();
-  await page.waitForURL(/\/admin\/interviews\/[0-9a-f-]{36}$/);
-
-  const form = page.locator("form", { hasText: `Phiếu đánh giá: ${applicantName}` });
-  await expect(form).toContainText("Nhận xét nội bộ — ẩn với ứng viên");
-  await form.locator('input[name="communicationScore"]').fill("8");
-  await form.locator('input[name="technicalScore"]').fill("9");
-  await form.locator('input[name="cultureFitScore"]').fill("8.5");
-  await form.locator('select[name="recommendation"]').selectOption("Pass");
-  await form.locator('textarea[name="internalNotes"]').fill(note);
-  await form.getByRole("button", { name: "Lưu đánh giá" }).click();
-  await expect(page.locator("form", { hasText: `Phiếu đánh giá: ${applicantName}` }).getByRole("status")).toBeVisible();
+  await page.fill("#facebookUrl", `https://facebook.com/ung.vien${i}`);
+  await page.click("text=Nộp hồ sơ");
+  await expect(page.getByText("Đã nhận hồ sơ")).toBeVisible();
+  return email;
 }
+
+test("4 actors run a 2-round campaign from application to final result", async ({ browser }) => {
+  // 1. System Admin grants a Club Manager.
+  const admin = await actor(browser);
+  await login(admin, ADMIN);
+  await admin.click("text=Quản trị hệ thống");
+  const managerInput = `input[aria-label="Gmail Quản lý ${CLUB}"]`;
+  await admin.fill(managerInput, MANAGER);
+  await admin.click(`form:has(${managerInput}) button`);
+  await expect(admin.getByText("Đã cấp quyền Quản lý")).toBeVisible();
+
+  // 2. Club Manager grants a Recruiter and an Interviewer.
+  const manager = await actor(browser);
+  await login(manager, MANAGER);
+  await manager.click(`.cp-sidebar >> text=${CLUB}`);
+  await manager.click("text=Nhân sự & phân quyền");
+  for (const [email, role] of [
+    [RECRUITER, "RECRUITER"],
+    [INTERVIEWER, "INTERVIEWER"],
+  ]) {
+    await manager.fill('input[aria-label="Gmail nhân sự"]', email);
+    await manager.selectOption('select[aria-label="Vai trò"]', role);
+    await manager.click("text=Cấp quyền >> nth=0");
+    await expect(manager.locator(`td:has-text("${email}")`)).toBeVisible();
+  }
+  const clubUrl = manager.url();
+
+  // 3. Manager creates a campaign (open since yesterday, closes in 3 days) and makes it public.
+  await manager.click('.cp-tab:has-text("Đợt tuyển")');
+  await manager.click("text=+ Tạo đợt tuyển");
+  await manager.fill("#title", CAMPAIGN);
+  await manager.fill("#description", "Đợt tuyển tạo bởi kiểm thử E2E.");
+  await manager.fill("#openAt", `${vnDate(Date.now() - 86_400_000)}T08:00`);
+  await manager.fill("#closeAt", `${vnDate(Date.now() + 3 * 86_400_000)}T23:00`);
+  await manager.click('button:has-text("Tạo nháp")');
+  await manager.click(`text=${CAMPAIGN}`);
+  await expect(manager.getByText("Thống kê toàn phễu")).toBeVisible();
+  await manager.click('button:has-text("Công khai")');
+  await expect(manager.getByText("Đã công khai đợt tuyển.")).toBeVisible();
+  const campaignUrl = manager.url();
+  const campaignId = new URL(campaignUrl).pathname.split("/").pop()!;
+
+  // 4. Two applicants apply on the public page (one first hits a field error) and open their status link.
+  const p1 = await actor(browser);
+  const p2 = await actor(browser);
+  const email1 = await apply(p1, campaignId, 1, true);
+  const email2 = await apply(p2, campaignId, 2, false);
+  await p1.goto(await statusLink(email1));
+  await expect(p1.getByText("Đã nộp, chờ xét hồ sơ").first()).toBeVisible();
+  await p2.goto(await statusLink(email2));
+
+  // 5. Manager screens round 1 (PASS / FAIL), sets the booking deadline and publishes.
+  await manager.goto(campaignUrl);
+  await manager.click("text=Vòng 1: xét hồ sơ");
+  for (const [name, decision] of [
+    [applicantName(1), "PASS"],
+    [applicantName(2), "FAIL"],
+  ]) {
+    const card = manager.locator(".cp-card", { has: manager.locator(`strong:text-is("${name}")`) }).last();
+    await card.locator("select").selectOption(decision);
+    await card.locator('button:has-text("Lưu")').click();
+    await expect(card.locator("select")).toHaveValue(decision);
+    await manager.waitForTimeout(500);
+  }
+  await manager.fill("#deadline", `${vnDate(Date.now() + 5 * 86_400_000)}T23:00`);
+  await manager.click("text=Công bố vòng 1");
+  await expect(manager.getByText("Đã công bố").first()).toBeVisible();
+
+  // 6. Slot (capacity 1), interviewer assignment, one evaluation criterion.
+  await manager.click("text=Ca phỏng vấn");
+  await manager.fill("#slot-start", `${vnDate(Date.now() + 86_400_000)}T09:00`);
+  await manager.fill("#slot-capacity", "1");
+  await manager.fill("#slot-place", "Phòng A101");
+  await manager.click('button:has-text("Tạo ca")');
+  const created = manager.locator(".cp-alert-ok", { hasText: "Đã tạo ca" });
+  await expect(created).toBeVisible();
+  const range = (await created.textContent())!.replace("Đã tạo ca ", "").replace(/\.$/, "").trim();
+  const slot = manager.locator(".cp-card", { has: manager.locator(`strong:text-is("${range}")`) }).last();
+  await slot.locator("select").selectOption({ label: INTERVIEWER });
+  await slot.locator('button:has-text("Phân công")').click();
+  await expect(slot.locator(`.cp-badge:has-text("${INTERVIEWER}")`)).toBeVisible();
+  await manager.click("text=Tiêu chí & quyền xem phiếu");
+  await manager.fill('input[aria-label="Tên tiêu chí"]', CRITERION);
+  await manager.click("text=Thêm tiêu chí");
+  await expect(manager.locator(`strong:text-is("${CRITERION}")`)).toBeVisible();
+
+  // 7. The failed applicant sees the round-1 result; the invited one books the slot.
+  await p2.reload();
+  await expect(p2.getByText("Chưa qua vòng hồ sơ").first()).toBeVisible();
+  await p1.reload();
+  await expect(p1.getByText("Chọn ca phỏng vấn").first()).toBeVisible();
+  await p1.check("input[type=radio]:not([disabled]) >> nth=0");
+  await p1.click("text=Đặt ca đã chọn");
+  await expect(p1.getByText("Lịch phỏng vấn của bạn")).toBeVisible();
+
+  // 8. Interviewer finds the applicant through their schedule and submits an evaluation.
+  const interviewer = await actor(browser);
+  await login(interviewer, INTERVIEWER);
+  await interviewer.click("text=Lịch phỏng vấn của tôi");
+  await interviewer.click("text=Ứng viên của ca");
+  await interviewer.click(`text=${applicantName(1)}`);
+  await expect(interviewer.getByText("Phiếu đánh giá phỏng vấn")).toBeVisible();
+  await interviewer.fill("input[type=number] >> nth=0", "4");
+  await interviewer.fill('textarea[aria-label="Nhận xét chung"]', "Giao tiếp tốt, tự tin.");
+  await interviewer.click("text=Gửi phiếu");
+  // Once submitted the editor closes and the evaluation shows as sent (read-only).
+  await expect(interviewer.locator('.cp-badge-ok:has-text("Đã gửi")')).toBeVisible();
+
+  // 9. A Recruiter without a read grant cannot see the round-2 summary.
+  const recruiter = await actor(browser);
+  await login(recruiter, RECRUITER);
+  await recruiter.goto(campaignUrl);
+  await recruiter.click("text=Vòng 2: kết quả");
+  await expect(recruiter.getByText("chưa được Quản lý CLB cấp quyền")).toBeVisible();
+
+  // 10. Manager decides round 2 and publishes; stats and the applicant's final status follow.
+  await manager.click("text=Vòng 2: kết quả");
+  await expect(manager.getByText("1 đã gửi")).toBeVisible();
+  const decision = manager.locator(`select[aria-label="Kết quả vòng 2 của ${applicantName(1)}"]`);
+  await decision.selectOption("PASS");
+  await expect(decision).toHaveValue("PASS");
+  await manager.waitForTimeout(500);
+  await manager.click("text=Công bố vòng 2");
+  await expect(manager.getByText("Đã công bố 1 kết quả")).toBeVisible();
+  await manager.click("text=Tổng quan & thống kê");
+  await expect(manager.getByText("Tỷ lệ trúng tuyển")).toBeVisible();
+
+  await p1.reload();
+  await expect(p1.getByText("Chúc mừng").first()).toBeVisible();
+
+  await manager.goto(clubUrl);
+  await manager.click("text=Nhật ký email");
+  await expect(manager.getByText("#5 Kết quả cuối").first()).toBeVisible();
+});
