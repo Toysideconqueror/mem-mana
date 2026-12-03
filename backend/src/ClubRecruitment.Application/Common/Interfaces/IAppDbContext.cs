@@ -2,6 +2,7 @@ using ClubRecruitment.Domain.Entities.Applications;
 using ClubRecruitment.Domain.Entities.Assignments;
 using ClubRecruitment.Domain.Entities.Campaigns;
 using ClubRecruitment.Domain.Entities.Clubs;
+using ClubRecruitment.Domain.Entities.Email;
 using ClubRecruitment.Domain.Entities.Screening;
 using ClubRecruitment.Domain.Entities.Slots;
 using ClubRecruitment.Domain.Entities.Staff;
@@ -31,6 +32,7 @@ public interface IAppDbContext
     DbSet<RoundResultHistory> RoundResultHistories { get; }
     DbSet<InterviewInvitation> InterviewInvitations { get; }
     DbSet<InterviewAssignment> InterviewAssignments { get; }
+    DbSet<EmailDelivery> EmailDeliveries { get; }
 
     DatabaseFacade Database { get; }
 

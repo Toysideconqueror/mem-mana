@@ -1,3 +1,4 @@
+using ClubRecruitment.Domain.Entities.Email;
 using System.Net;
 using ClubRecruitment.Application.Common;
 using ClubRecruitment.Application.Common.Interfaces;

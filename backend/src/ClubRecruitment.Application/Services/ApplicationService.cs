@@ -3,6 +3,7 @@ using ClubRecruitment.Application.Common.Interfaces;
 using ClubRecruitment.Application.DTOs.Applications;
 using ClubRecruitment.Domain.Entities.Applications;
 using ClubRecruitment.Domain.Entities.Campaigns;
+using ClubRecruitment.Domain.Entities.Email;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;

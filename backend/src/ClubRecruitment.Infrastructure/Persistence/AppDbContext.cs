@@ -10,6 +10,7 @@ using ClubRecruitment.Domain.Entities.Applications;
 using ClubRecruitment.Domain.Entities.Assignments;
 using ClubRecruitment.Domain.Entities.Campaigns;
 using ClubRecruitment.Domain.Entities.Clubs;
+using ClubRecruitment.Domain.Entities.Email;
 using ClubRecruitment.Domain.Entities.Screening;
 using ClubRecruitment.Domain.Entities.Slots;
 using ClubRecruitment.Domain.Entities.Staff;
@@ -39,6 +40,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<RoundResultHistory> RoundResultHistories => Set<RoundResultHistory>();
     public DbSet<InterviewInvitation> InterviewInvitations => Set<InterviewInvitation>();
     public DbSet<InterviewAssignment> InterviewAssignments => Set<InterviewAssignment>();
+    public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
