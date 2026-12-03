@@ -43,6 +43,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeResponse"];
+                        "application/json": components["schemas"]["MeResponse"];
+                        "text/json": components["schemas"]["MeResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/clubs/{clubId}/managers": {
         parameters: {
             query?: never;
@@ -187,43 +224,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["MeResponse"];
-                        "application/json": components["schemas"]["MeResponse"];
-                        "text/json": components["schemas"]["MeResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1116,6 +1116,49 @@ export interface paths {
                         "text/plain": components["schemas"]["DevLoginResponse"];
                         "application/json": components["schemas"]["DevLoginResponse"];
                         "text/json": components["schemas"]["DevLoginResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clubs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateClubRequest"];
+                    "text/json": components["schemas"]["CreateClubRequest"];
+                    "application/*+json": components["schemas"]["CreateClubRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PublicClubResponse"];
+                        "application/json": components["schemas"]["PublicClubResponse"];
+                        "text/json": components["schemas"]["PublicClubResponse"];
                     };
                 };
             };
@@ -2255,6 +2298,12 @@ export interface components {
             /** Format: uuid */
             newSlotId: null | string;
             idempotencyKey: null | string;
+        };
+        CreateClubRequest: {
+            name: null | string;
+            slug: null | string;
+            description: null | string;
+            logoUrl: null | string;
         };
         CreateCriterionRequest: {
             name: null | string;

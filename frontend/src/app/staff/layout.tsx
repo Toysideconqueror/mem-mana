@@ -17,7 +17,8 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
   if (!me) return <Skeleton />;
 
-  const interviews = me.isSystemAdmin || me.clubs.some((club) => club.roles.includes("INTERVIEWER"));
+  // Only an INTERVIEWER permission in a club gets interview slots (T13); SYSTEM_ADMIN never interviews.
+  const interviews = me.clubs.some((club) => club.roles.includes("INTERVIEWER"));
   const item = (href: string, label: string, exact = false) => {
     const active = exact ? pathname === href : pathname.startsWith(href);
     return (

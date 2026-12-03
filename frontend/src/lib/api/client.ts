@@ -184,6 +184,7 @@ export const authApi = {
 
 export const staffApi = {
   // T4 permissions
+  createClub: (body: S["CreateClubRequest"]) => post<S["PublicClubResponse"]>("/api/admin/clubs", body),
   grantManager: (clubId: string, email: string) =>
     post<S["StaffPermissionResponse"]>(`/api/admin/clubs/${clubId}/managers`, { email }),
   staff: (clubId: string) => get<S["StaffPermissionResponse"][]>(`/api/clubs/${clubId}/staff`),
