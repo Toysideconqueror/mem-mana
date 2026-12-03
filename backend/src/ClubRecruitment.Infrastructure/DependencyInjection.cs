@@ -35,7 +35,23 @@ public static class DependencyInjection
         services.AddSingleton(JwtOptions.From(configuration, environment));
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         // IEmailSender (delivery tracking, T19) is registered by AddApplication; these are its provider and cipher.
-        services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
+        // Resend over HTTPS when configured; otherwise emails are only logged (and saved as files in Development).
+        if (ResendEmailTransport.IsConfigured(configuration))
+        {
+            services.AddHttpClient<IEmailTransport, ResendEmailTransport>(client =>
+            {
+                var baseUrl = configuration["Email:Resend:BaseUrl"] ?? "https://api.resend.com";
+                client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+                client.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", configuration["Email:Resend:ApiKey"]);
+                client.Timeout = TimeSpan.FromSeconds(15);
+            });
+        }
+        else
+        {
+            services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
+        }
+
         services.AddSingleton<IEmailContentProtector, AesGcmEmailContentProtector>();
         return services;
     }

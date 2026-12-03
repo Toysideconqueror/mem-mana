@@ -344,6 +344,42 @@ public sealed class CampaignApiTests(ApiFactory factory) : IClassFixture<ApiFact
         }
     }
 
+    [Fact]
+    public async Task Update_ClosedOrExpired_CanRenameWithTheSameOrNoSchedule_EvenWithMicrosecondsStored()
+    {
+        var clubId = await ClubAsync();
+        var manager = await GrantAsync(clubId, "MANAGER");
+        var campaign = await CreatedAsync(manager, clubId);
+        await PublishedAsync(manager, campaign);
+        Assert.Equal(HttpStatusCode.OK,
+            (await SendAsync(manager, HttpMethod.Post, $"/api/campaigns/{campaign}/close")).StatusCode);
+        // Closed, and its close time is now in the past, stored with microseconds.
+        await ExecuteAsync($"""
+            UPDATE "RecruitmentCampaigns"
+               SET "OpenAt" = TIMESTAMPTZ '2026-01-01 08:00:00.123456+00', "CloseAt" = TIMESTAMPTZ '2026-01-05 08:00:00.654321+00'
+             WHERE "Id" = {campaign}
+            """);
+
+        var sameScheduleInMilliseconds = await SendAsync(manager, HttpMethod.Put, $"/api/campaigns/{campaign}", new
+        {
+            title = "Đổi tên sau khi đóng", description = "Mô tả",
+            openAt = "2026-01-01T08:00:00.123Z", closeAt = "2026-01-05T08:00:00.654Z"
+        });
+        var noSchedule = await SendAsync(manager, HttpMethod.Put, $"/api/campaigns/{campaign}",
+            new { title = "Đổi tên lần hai", description = (string?)null });
+        var moved = await SendAsync(manager, HttpMethod.Put, $"/api/campaigns/{campaign}", new
+        {
+            title = "Dời lịch", openAt = "2026-01-01T08:00:00.123Z", closeAt = "2026-01-06T08:00:00Z"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, sameScheduleInMilliseconds.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, noSchedule.StatusCode);
+        await FoundationTests.AssertErrorAsync(moved, HttpStatusCode.Conflict, "CAMPAIGN_SCHEDULE_LOCKED");
+        var stored = await FindAsync(campaign);
+        Assert.Equal("Đổi tên lần hai", stored.Title);
+        Assert.Equal(CampaignStatus.Closed, stored.Status);
+    }
+
     private static string NewEmail() => $"staff.{Guid.NewGuid():N}@gmail.com";
 
     private static object Body(string? title = "Đợt tuyển nháp", string? description = "Mô tả đợt tuyển",

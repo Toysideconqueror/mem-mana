@@ -305,8 +305,8 @@ public sealed class StaffPermissionApiTests(ApiFactory factory) : IClassFixture<
 
         var list = await SendAsync(manager, HttpMethod.Get, $"/api/clubs/{clubId}/staff");
         var grant = await SendAsync(manager, HttpMethod.Post, $"/api/clubs/{clubId}/staff", new { email = NewEmail(), role = "RECRUITER" });
-        await FoundationTests.AssertErrorAsync(list, HttpStatusCode.Forbidden, "CLUB_PERMISSION_REQUIRED");
-        await FoundationTests.AssertErrorAsync(grant, HttpStatusCode.Forbidden, "CLUB_PERMISSION_REQUIRED");
+        await FoundationTests.AssertErrorAsync(list, HttpStatusCode.Forbidden, "PERMISSION_REVOKED");
+        await FoundationTests.AssertErrorAsync(grant, HttpStatusCode.Forbidden, "PERMISSION_REVOKED");
     }
 
     [Fact]
@@ -332,6 +332,25 @@ public sealed class StaffPermissionApiTests(ApiFactory factory) : IClassFixture<
 
         var after = (await MeAsync(token)).GetProperty("clubs");
         Assert.Equal(clubId, Assert.Single(after.EnumerateArray()).GetProperty("clubId").GetGuid());
+    }
+
+    [Fact]
+    public async Task RevokedStaff_UsingTheirOldToken_GetPermissionRevoked_OnTheNextRequest()
+    {
+        var clubId = await CreateClubAsync();
+        var manager = await ManagerOfAsync(clubId);
+        var recruiterEmail = NewEmail();
+        var recruiterPermission = await GrantAsync(manager, clubId, recruiterEmail, "RECRUITER");
+        var recruiter = await LoginAsync(recruiterEmail);
+        Assert.Equal(HttpStatusCode.OK,
+            (await SendAsync(recruiter, HttpMethod.Get, $"/api/clubs/{clubId}/campaigns")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await RevokeAsync(manager, recruiterPermission)).StatusCode);
+        var afterRevoke = await SendAsync(recruiter, HttpMethod.Get, $"/api/clubs/{clubId}/campaigns");
+        var neverGranted = await SendAsync(await LoginAsync(NewEmail()), HttpMethod.Get, $"/api/clubs/{clubId}/campaigns");
+
+        await FoundationTests.AssertErrorAsync(afterRevoke, HttpStatusCode.Forbidden, "PERMISSION_REVOKED");
+        await FoundationTests.AssertErrorAsync(neverGranted, HttpStatusCode.Forbidden, "CLUB_PERMISSION_REQUIRED");
     }
 
     private static string NewEmail() => $"staff.{Guid.NewGuid():N}@gmail.com";

@@ -304,6 +304,40 @@ public sealed class InterviewAssignmentApiTests(ApiFactory factory) : IClassFixt
         Assert.Empty(await ScheduleAsync(await LoginAsync(NewEmail()), ""));
     }
 
+    [Fact]
+    public async Task CancelledCampaignOrRevokedPermission_DoesNotBlockTheTime_NorShowInTheSchedule()
+    {
+        var email = NewEmail();
+        var cancelledClub = await ClubAsync();
+        var revokedClub = await ClubAsync();
+        var target = await ClubAsync();
+        var cancelledManager = await GrantAsync(cancelledClub.ClubId, "MANAGER");
+        var revokedManager = await GrantAsync(revokedClub.ClubId, "MANAGER");
+        var targetManager = await GrantAsync(target.ClubId, "MANAGER");
+        var inCancelled = await PermissionAsync(cancelledClub.ClubId, "INTERVIEWER", email);
+        var inRevoked = await PermissionAsync(revokedClub.ClubId, "INTERVIEWER", email);
+        var inTarget = await PermissionAsync(target.ClubId, "INTERVIEWER", email);
+        await AssignedAsync(cancelledManager, await SlotAsync(cancelledManager, cancelledClub.CampaignId, 9, dayOffset: 3),
+            inCancelled.Id);
+        await AssignedAsync(revokedManager, await SlotAsync(revokedManager, revokedClub.CampaignId, 9, dayOffset: 4),
+            inRevoked.Id);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(cancelledManager, HttpMethod.Post,
+            $"/api/campaigns/{cancelledClub.CampaignId}/cancel")).StatusCode);
+        await RevokedAsync(inRevoked.Id);
+
+        var sameTimeAsCancelled = await AssignAsync(targetManager,
+            await SlotAsync(targetManager, target.CampaignId, 9, dayOffset: 3), inTarget.Id);
+        var sameTimeAsRevoked = await AssignAsync(targetManager,
+            await SlotAsync(targetManager, target.CampaignId, 9, dayOffset: 4), inTarget.Id);
+        var schedule = await ScheduleAsync(await LoginAsync(email), $"?from={Iso(Day)}&to={Iso(Day.AddDays(10))}");
+
+        Assert.Equal(HttpStatusCode.Created, sameTimeAsCancelled.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, sameTimeAsRevoked.StatusCode);
+        Assert.Equal(2, schedule.Length);
+        Assert.All(schedule, item => Assert.Equal(target.CampaignId, item.GetProperty("campaignId").GetGuid()));
+    }
+
     private static string NewEmail() => $"staff.{Guid.NewGuid():N}@gmail.com";
 
     private static string Iso(DateTime value) => Uri.EscapeDataString(value.ToString("yyyy-MM-ddTHH:mm:ssZ"));

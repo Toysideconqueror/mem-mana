@@ -263,7 +263,7 @@ public sealed class InterviewSlotApiTests(ApiFactory factory) : IClassFixture<Ap
         await SendAsync(admin, HttpMethod.Post, $"/api/staff-permissions/{permissionId}/revoke");
 
         var response = await SendAsync(manager, HttpMethod.Post, $"/api/campaigns/{campaignId}/slots", Body());
-        await FoundationTests.AssertErrorAsync(response, HttpStatusCode.Forbidden, "CLUB_PERMISSION_REQUIRED");
+        await FoundationTests.AssertErrorAsync(response, HttpStatusCode.Forbidden, "PERMISSION_REVOKED");
     }
 
     private static object Body(DateTime? start = null, DateTime? end = null, int capacity = 3, string? mode = "IN_PERSON",

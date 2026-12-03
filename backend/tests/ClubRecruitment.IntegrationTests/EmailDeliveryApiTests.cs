@@ -153,6 +153,22 @@ public sealed class EmailDeliveryApiTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     [Fact]
+    public async Task Retry_AlreadySent_WithUnreadableContent_IsStillReportedAsAlreadySent()
+    {
+        var transport = new TestTransport();
+        var email = NewEmail();
+        await SubmitAsync(transport, email);
+        var sent = await FindByToAsync(email);
+        await ExecuteAsync($"""UPDATE "EmailDeliveries" SET "ProtectedBody" = 'v1:broken' WHERE "Id" = {sent.Id}""");
+        var manager = await GrantAsync("MANAGER");
+
+        var response = await SendAsync(transport, manager, HttpMethod.Post, $"/api/email-deliveries/{sent.Id}/retry");
+
+        await FoundationTests.AssertErrorAsync(response, HttpStatusCode.Conflict, "EMAIL_ALREADY_SENT");
+        Assert.Single(transport.Sent, m => m.To == email);
+    }
+
+    [Fact]
     public async Task List_ForManagerAndRecruiter_NewestFirst_FiltersByStatusAndType_WithoutBody()
     {
         var transport = new TestTransport { Fail = true };

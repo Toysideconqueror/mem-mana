@@ -41,7 +41,7 @@ public sealed class EmailDeliveryService(
             ? await db.Applications.AsNoTracking()
                 .Where(a => a.Id == applicationId)
                 .Select(a => (Guid?)a.Campaign.ClubId)
-                .FirstOrDefaultAsync(cancellationToken)
+                .FirstOrDefaultAsync(CancellationToken.None)
             : null;
         var now = Now();
         var delivery = new EmailDelivery
@@ -117,6 +117,8 @@ public sealed class EmailDeliveryService(
             access.RequireSystemAdmin();
         }
 
+        // Report SENT / SENDING before trying to decrypt: a changed key must not hide "already sent".
+        EnsureFailed(delivery.Status);
         var body = protector.Unprotect(delivery.ProtectedBody)
                    ?? throw ApiException.Conflict(ContentUnavailable,
                        "Không đọc lại được nội dung email này (khóa mã hóa đã đổi), không thể gửi lại.");

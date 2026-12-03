@@ -88,7 +88,9 @@ public sealed class InterviewAssignmentService(
 
         var conflicting = await db.InterviewAssignments.AsNoTracking()
             .Where(a => a.InterviewerEmail == email && a.Status == AssignmentStatus.Active &&
-                        a.Slot.Status == SlotStatus.Active && a.SlotId != slotId &&
+                        a.Permission.Status == PermissionStatus.Active &&
+                        a.Slot.Status == SlotStatus.Active &&
+                        a.Slot.Campaign.Status != CampaignStatus.Cancelled && a.SlotId != slotId &&
                         a.Slot.StartAt < slot.EndAt && a.Slot.EndAt > slot.StartAt)
             .Select(a => (Guid?)a.SlotId)
             .FirstOrDefaultAsync();
@@ -153,6 +155,7 @@ public sealed class InterviewAssignmentService(
             .Where(a => a.InterviewerEmail == email && a.Status == AssignmentStatus.Active &&
                         a.Permission.Status == PermissionStatus.Active &&
                         a.Slot.Status == SlotStatus.Active &&
+                        a.Slot.Campaign.Status != CampaignStatus.Cancelled &&
                         a.Slot.StartAt < end && a.Slot.EndAt > start)
             .OrderBy(a => a.Slot.StartAt)
             .ThenBy(a => a.Id)

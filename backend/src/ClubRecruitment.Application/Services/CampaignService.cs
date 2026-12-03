@@ -24,8 +24,8 @@ public sealed class CampaignService(IAppDbContext db, ClubAccessService access, 
 
     public async Task<List<CampaignResponse>> ListAsync(Guid clubId, CampaignStatus? status)
     {
-        await FindClubAsync(clubId);
         await access.RequireClubRoleAsync(clubId, StaffRole.ClubManager, StaffRole.Recruiter);
+        await FindClubAsync(clubId);
 
         var query = db.RecruitmentCampaigns.AsNoTracking().Where(c => c.ClubId == clubId);
         if (status is not null)
@@ -96,10 +96,10 @@ public sealed class CampaignService(IAppDbContext db, ClubAccessService access, 
         }
 
         var now = Now();
-        var valid = Validate(request, now);
         int updated;
         if (campaign.Status == CampaignStatus.Draft)
         {
+            var valid = Validate(request, now);
             updated = await db.RecruitmentCampaigns
                 .Where(c => c.Id == campaignId && c.Status == CampaignStatus.Draft)
                 .ExecuteUpdateAsync(setters => setters
@@ -111,7 +111,11 @@ public sealed class CampaignService(IAppDbContext db, ClubAccessService access, 
         }
         else
         {
-            if (valid.OpenAt != campaign.OpenAt || valid.CloseAt != campaign.CloseAt)
+            // PUBLISHED/CLOSED: the schedule is locked. openAt/closeAt may be omitted, or sent back unchanged (the
+            // frontend round-trips them with millisecond precision, the database keeps microseconds), and a past
+            // closeAt is fine here: only title and description change.
+            var valid = ValidateText(request);
+            if (ChangesSchedule(request.OpenAt, campaign.OpenAt) || ChangesSchedule(request.CloseAt, campaign.CloseAt))
             {
                 throw ApiException.Conflict(ScheduleLocked,
                     "Đợt tuyển đã công khai: chỉ được sửa tên và mô tả, không đổi thời gian nhận hồ sơ.");
@@ -240,9 +244,24 @@ public sealed class CampaignService(IAppDbContext db, ClubAccessService access, 
 
     private DateTime Now() => timeProvider.GetUtcNow().UtcDateTime;
 
-    private static ValidCampaign Validate(CampaignRequest request, DateTime now)
+    private static bool ChangesSchedule(DateTime? sent, DateTime stored) =>
+        sent is { } value && Math.Abs((Utc(value) - stored).TotalMilliseconds) >= 1;
+
+    private static ValidText ValidateText(CampaignRequest request)
     {
         var errors = new Dictionary<string, string[]>();
+        var (title, description) = CheckText(request, errors);
+        if (errors.Count > 0)
+        {
+            throw ApiException.BadRequest(ErrorCodes.ValidationError, "Dữ liệu gửi lên không hợp lệ.", errors);
+        }
+
+        return new ValidText(title, description);
+    }
+
+    private static (string Title, string? Description) CheckText(CampaignRequest request,
+        Dictionary<string, string[]> errors)
+    {
         var title = request.Title?.Trim() ?? "";
         if (title.Length == 0 || title.Length > MaxTitle)
         {
@@ -254,6 +273,14 @@ public sealed class CampaignService(IAppDbContext db, ClubAccessService access, 
         {
             errors["description"] = [$"Mô tả tối đa {MaxDescription} ký tự."];
         }
+
+        return (title, description);
+    }
+
+    private static ValidCampaign Validate(CampaignRequest request, DateTime now)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var (title, description) = CheckText(request, errors);
 
         DateTime? openAt = request.OpenAt is { } o ? Utc(o) : null;
         DateTime? closeAt = request.CloseAt is { } c ? Utc(c) : null;
@@ -291,6 +318,8 @@ public sealed class CampaignService(IAppDbContext db, ClubAccessService access, 
     };
 
     private sealed record CampaignTarget(Guid ClubId, CampaignStatus Status, DateTime OpenAt, DateTime CloseAt);
+
+    private sealed record ValidText(string Title, string? Description);
 
     private sealed record ValidCampaign(string Title, string? Description, DateTime OpenAt, DateTime CloseAt);
 }
