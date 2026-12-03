@@ -32,17 +32,18 @@ jobs:
         with:
           global-json-file: backend/global.json
       - name: Restore
-        run: dotnet restore ClubPass.sln
+        run: dotnet restore ClubRecruitment.sln
       - name: Build
-        run: dotnet build ClubPass.sln --no-restore --configuration Release
+        run: dotnet build ClubRecruitment.sln --no-restore --configuration Release
       - name: Check migrations match the model
         run: |
           dotnet tool restore
-          dotnet ef migrations has-pending-model-changes --project src/ClubPass.Api --no-build --configuration Release
+          dotnet ef migrations has-pending-model-changes --project src/ClubRecruitment.Infrastructure \
+            --startup-project src/ClubRecruitment.API --no-build --configuration Release
       - name: Test (PostgreSQL)
         env:
           CLUBPASS_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres
-        run: dotnet test ClubPass.sln --no-build --configuration Release
+        run: dotnet test ClubRecruitment.sln --no-build --configuration Release
 
   web:
     name: Frontend (Next.js)
@@ -72,7 +73,7 @@ jobs:
   e2e:
     name: E2E (Playwright)
     needs: [api, web]
-    # Paused while the backend is rebuilt (ClubPass.Api, new API contract): the current spec targets the
+    # Paused while the backend is rebuilt (ClubRecruitment.*, new API contract): the current spec targets the
     # old API. Re-enable at M4 with the new end-to-end scenario.
     if: ${{ false }}
     runs-on: ubuntu-latest
@@ -107,7 +108,7 @@ jobs:
             frontend/pnpm-lock.yaml
             tests/e2e/pnpm-lock.yaml
       - name: Build API
-        run: dotnet build backend/src/ClubPass.Api/ClubPass.Api.csproj --configuration Release
+        run: dotnet build backend/src/ClubRecruitment.API/ClubRecruitment.API.csproj --configuration Release
       - name: Install & Build Web
         env:
           NEXT_PUBLIC_API_URL: http://localhost:5000
@@ -129,7 +130,7 @@ jobs:
           E2E_BASE_URL: http://localhost:3000
         run: |
           set -euo pipefail
-          dotnet run --project backend/src/ClubPass.Api/ClubPass.Api.csproj --configuration Release --no-build --no-launch-profile > /tmp/api.log 2>&1 &
+          dotnet run --project backend/src/ClubRecruitment.API/ClubRecruitment.API.csproj --configuration Release --no-build --no-launch-profile > /tmp/api.log 2>&1 &
           API_PID=$!
           pnpm --dir frontend exec next start -p 3000 > /tmp/web.log 2>&1 &
           WEB_PID=$!
