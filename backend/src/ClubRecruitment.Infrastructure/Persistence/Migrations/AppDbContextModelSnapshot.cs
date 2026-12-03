@@ -122,6 +122,62 @@ namespace ClubRecruitment.Infrastructure.Persistence.Migrations
                     b.ToTable("ApplicationAccessTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ClubRecruitment.Domain.Entities.Assignments.InterviewAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AssignedBy")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CancelledBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("InterviewerEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("InterviewerEmail", "Status");
+
+                    b.HasIndex("SlotId", "InterviewerEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_InterviewAssignments_ActiveSlotInterviewer")
+                        .HasFilter("\"Status\" = 'ACTIVE'");
+
+                    b.ToTable("InterviewAssignments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InterviewAssignments_CancelAudit", "(\"Status\" = 'ACTIVE' AND \"CancelledAt\" IS NULL AND \"CancelledBy\" IS NULL) OR (\"Status\" = 'CANCELLED' AND \"CancelledAt\" IS NOT NULL AND \"CancelledBy\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_InterviewAssignments_Email", "\"InterviewerEmail\" ~ '^[!-?A-~]+@[!-?A-~]+$' AND \"InterviewerEmail\" = lower(\"InterviewerEmail\")");
+                        });
+                });
+
             modelBuilder.Entity("ClubRecruitment.Domain.Entities.Campaigns.CampaignRound", b =>
                 {
                     b.Property<Guid>("Id")
@@ -685,6 +741,25 @@ namespace ClubRecruitment.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Application");
+                });
+
+            modelBuilder.Entity("ClubRecruitment.Domain.Entities.Assignments.InterviewAssignment", b =>
+                {
+                    b.HasOne("ClubRecruitment.Domain.Entities.StaffPermissions.ClubUserPermission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClubRecruitment.Domain.Entities.Slots.InterviewSlot", "Slot")
+                        .WithMany()
+                        .HasForeignKey("SlotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Slot");
                 });
 
             modelBuilder.Entity("ClubRecruitment.Domain.Entities.Campaigns.CampaignRound", b =>
