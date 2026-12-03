@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { RoundStepper } from "@/components/ui/RoundStepper";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { applicationsApi, resultsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
 import {
   canBookRound1,
@@ -14,33 +15,25 @@ import {
   formatRoundOutcome,
   isRound2Unlocked,
 } from "@/lib/permissions/roles";
-import type { ApplicantResultDto, ApplicationDto } from "@/types/api";
 
 export default function ApplicationDetailPage() {
   const { applicationId } = useParams<{ applicationId: string }>();
-  const [application, setApplication] = useState<ApplicationDto | null>(null);
-  const [publicResult, setPublicResult] = useState<ApplicantResultDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([
+  const query = useApiQuery(`application:${applicationId}`, async () => {
+    const [app, res] = await Promise.all([
       applicationsApi.getById(applicationId),
       resultsApi.getPublicResult(applicationId).catch(() => null),
-    ])
-      .then(([app, res]) => {
-        setApplication(app);
-        setPublicResult(res);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được hồ sơ."))
-      .finally(() => setLoading(false));
-  }, [applicationId]);
+    ]);
+    return { app, res };
+  });
+  const application = query.data?.app;
+  const publicResult = query.data?.res ?? null;
+  const error = errorMessage(query.error, "Không tải được hồ sơ.");
 
   return (
     <RoleGuard allowedRoles={["Applicant"]}>
-      {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải chi tiết hồ sơ...</p></div>
-      ) : error || !application ? (
+      {query.isLoading ? (
+        <Skeleton lines={5} />
+      ) : !application ? (
         <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy hồ sơ."}</div>
       ) : (
         <div className="cp-stack">

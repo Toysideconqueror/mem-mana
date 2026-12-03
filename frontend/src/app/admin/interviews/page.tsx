@@ -1,24 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { assignmentsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatTimeRange } from "@/lib/date-time/format";
-import type { AssignedSlotDto } from "@/types/api";
 
 export default function InterviewerSlotsPage() {
-  const [slots, setSlots] = useState<AssignedSlotDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    assignmentsApi
-      .listMine()
-      .then(setSlots)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được lịch phân công."))
-      .finally(() => setLoading(false));
-  }, []);
+  const query = useApiQuery("assignments:mine", () => assignmentsApi.listMine());
+  const slots = query.data ?? [];
+  const loading = query.isLoading;
+  const error = errorMessage(query.error, "Không tải được lịch phân công.");
 
   return (
     <RoleGuard allowedRoles={["Interviewer"]}>
@@ -30,7 +23,7 @@ export default function InterviewerSlotsPage() {
 
         {error && <div className="cp-alert cp-alert-danger">{error}</div>}
         {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải lịch của bạn...</p></div>
+          <SkeletonList count={2} />
         ) : slots.length === 0 ? (
           <div className="cp-card"><p className="muted">Bạn chưa được phân công vào ca phỏng vấn nào.</p></div>
         ) : (

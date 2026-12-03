@@ -1,27 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { RoundStepper } from "@/components/ui/RoundStepper";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { applicationsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
 import { canBookRound1, isRound2Unlocked } from "@/lib/permissions/roles";
-import type { ApplicationDto } from "@/types/api";
 
 export default function MyApplicationsPage() {
-  const [applications, setApplications] = useState<ApplicationDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    applicationsApi
-      .listMine()
-      .then(setApplications)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không thể tải hồ sơ."))
-      .finally(() => setLoading(false));
-  }, []);
+  const query = useApiQuery("applications:mine", () => applicationsApi.listMine());
+  const applications = query.data ?? [];
+  const error = errorMessage(query.error, "Không thể tải hồ sơ.");
 
   return (
     <RoleGuard allowedRoles={["Applicant"]}>
@@ -37,8 +29,8 @@ export default function MyApplicationsPage() {
         </div>
 
         {error && <div className="cp-alert cp-alert-danger">{error}</div>}
-        {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải hồ sơ...</p></div>
+        {query.isLoading ? (
+          <SkeletonList count={2} />
         ) : applications.length === 0 ? (
           <div className="cp-card cp-stack">
             <p className="muted" style={{ margin: 0 }}>Bạn chưa nộp hồ sơ nào.</p>

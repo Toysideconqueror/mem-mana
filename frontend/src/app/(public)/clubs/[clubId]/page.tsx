@@ -2,31 +2,24 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { CampaignStatusBadge } from "@/components/ui/StatusBadge";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { campaignsApi, clubsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
-import type { CampaignDto, ClubDto } from "@/types/api";
 
 export default function ClubDetailPage() {
   const { clubId } = useParams<{ clubId: string }>();
-  const [club, setClub] = useState<ClubDto | null>(null);
-  const [campaigns, setCampaigns] = useState<CampaignDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useApiQuery(`club:${clubId}`, async () => {
+    const [c, list] = await Promise.all([clubsApi.getById(clubId), campaignsApi.list({ clubId })]);
+    return { c, list };
+  });
+  const club = query.data?.c;
+  const campaigns = query.data?.list ?? [];
+  const error = errorMessage(query.error, "Không tìm thấy CLB.");
 
-  useEffect(() => {
-    Promise.all([clubsApi.getById(clubId), campaignsApi.list({ clubId })])
-      .then(([c, list]) => {
-        setClub(c);
-        setCampaigns(list);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tìm thấy CLB."))
-      .finally(() => setLoading(false));
-  }, [clubId]);
-
-  if (loading) return <div className="cp-card"><p className="muted">Đang tải...</p></div>;
-  if (error || !club) return <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy CLB."}</div>;
+  if (query.isLoading) return <Skeleton lines={4} />;
+  if (!club) return <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy CLB."}</div>;
 
   return (
     <div className="cp-stack">

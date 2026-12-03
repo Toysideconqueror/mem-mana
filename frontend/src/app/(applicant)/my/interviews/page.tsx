@@ -1,24 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { bookingsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatTimeRange } from "@/lib/date-time/format";
-import type { BookingDto } from "@/types/api";
 
 export default function MyInterviewsPage() {
-  const [bookings, setBookings] = useState<BookingDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    bookingsApi
-      .listMine()
-      .then(setBookings)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không thể tải lịch phỏng vấn."))
-      .finally(() => setLoading(false));
-  }, []);
+  const query = useApiQuery("bookings:mine", () => bookingsApi.listMine());
+  const bookings = query.data ?? [];
+  const loading = query.isLoading;
+  const error = errorMessage(query.error, "Không thể tải lịch phỏng vấn.");
 
   return (
     <RoleGuard allowedRoles={["Applicant"]}>
@@ -35,7 +28,7 @@ export default function MyInterviewsPage() {
 
         {error && <div className="cp-alert cp-alert-danger">{error}</div>}
         {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải lịch phỏng vấn...</p></div>
+          <SkeletonList count={2} />
         ) : bookings.length === 0 ? (
           <div className="cp-card"><p className="muted">Bạn chưa có lịch phỏng vấn nào.</p></div>
         ) : (

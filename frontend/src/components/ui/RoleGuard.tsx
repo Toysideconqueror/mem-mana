@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { getHomePathForRole, ROLE_LABELS } from "@/lib/permissions/roles";
 import { useAuth } from "@/providers/AuthProvider";
 import type { UserRole } from "@/types/api";
@@ -14,11 +15,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="cp-card">
-        <p className="muted">Đang kiểm tra phiên đăng nhập...</p>
-      </div>
-    );
+    return <Skeleton lines={3} label="Đang kiểm tra phiên đăng nhập" />;
   }
 
   if (!user) {

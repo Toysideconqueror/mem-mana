@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { RoleGuard } from "@/components/ui/RoleGuard";
 import { RoleBadge } from "@/components/ui/StatusBadge";
 import { accessControlApi, ApiError, clubsApi } from "@/lib/api/client";
@@ -81,7 +82,7 @@ export default function AdminUsersPage() {
         )}
 
         {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải danh sách tài khoản...</p></div>
+          <Skeleton lines={6} />
         ) : (
           <div className="cp-card cp-table-wrap">
             <table className="cp-table">

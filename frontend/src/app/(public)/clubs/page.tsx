@@ -1,22 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { clubsApi } from "@/lib/api/client";
-import type { ClubDto } from "@/types/api";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 
 export default function PublicClubsPage() {
-  const [clubs, setClubs] = useState<ClubDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    clubsApi
-      .list()
-      .then(setClubs)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không thể tải danh sách CLB."))
-      .finally(() => setLoading(false));
-  }, []);
+  const query = useApiQuery("clubs:public", () => clubsApi.list());
+  const clubs = query.data ?? [];
+  const loading = query.isLoading;
+  const error = errorMessage(query.error, "Không thể tải danh sách CLB.");
 
   return (
     <div className="cp-stack">
@@ -32,7 +25,7 @@ export default function PublicClubsPage() {
 
       {error && <div className="cp-alert cp-alert-danger">{error}</div>}
       {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải câu lạc bộ...</p></div>
+        <SkeletonList count={2} />
       ) : clubs.length === 0 ? (
         <div className="cp-card"><p className="muted">Chưa có câu lạc bộ nào.</p></div>
       ) : (

@@ -2,35 +2,25 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
 import {
   ApplicationStatusBadge,
   RecommendationBadge,
 } from "@/components/ui/StatusBadge";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { evaluationsApi } from "@/lib/api/client";
-import type { EvaluationSummaryRowDto } from "@/types/api";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 
 export default function AdminCampaignEvaluationsPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const [round, setRound] = useState<1 | 2>(1);
-  const [rows, setRows] = useState<EvaluationSummaryRowDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoading(true);
-    evaluationsApi
-      .listByCampaign(campaignId, round)
-      .then((data) => {
-        setRows(data);
-        setError(null);
-      })
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : "Không tải được bảng điểm.")
-      )
-      .finally(() => setLoading(false));
-  }, [campaignId, round]);
+  const query = useApiQuery(`evaluations:campaign:${campaignId}:${round}`, () =>
+    evaluationsApi.listByCampaign(campaignId, round)
+  );
+  const rows = query.data ?? [];
+  const loading = query.isLoading;
+  const error = errorMessage(query.error, "Không tải được bảng điểm.");
 
   return (
     <RoleGuard allowedRoles={["Admin", "ClubManager"]}>
@@ -67,7 +57,7 @@ export default function AdminCampaignEvaluationsPage() {
 
         {error && <div className="cp-alert cp-alert-danger">{error}</div>}
         {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải đánh giá...</p></div>
+          <Skeleton lines={4} />
         ) : rows.length === 0 ? (
           <div className="cp-card"><p className="muted">Chưa có phiếu chấm nào cho Vòng {round}.</p></div>
         ) : (

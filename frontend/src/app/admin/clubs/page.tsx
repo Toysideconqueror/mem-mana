@@ -1,23 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { clubsApi } from "@/lib/api/client";
-import type { ClubDto } from "@/types/api";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 
 export default function AdminClubsPage() {
-  const [clubs, setClubs] = useState<ClubDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    clubsApi
-      .list()
-      .then(setClubs)
-      .catch((err) => setError(err instanceof Error ? err.message : "Lỗi tải CLB."))
-      .finally(() => setLoading(false));
-  }, []);
+  const query = useApiQuery("clubs:admin", () => clubsApi.list());
+  const clubs = query.data ?? [];
+  const loading = query.isLoading;
+  const error = errorMessage(query.error, "Lỗi tải CLB.");
 
   return (
     <RoleGuard allowedRoles={["Admin"]}>
@@ -34,7 +27,7 @@ export default function AdminClubsPage() {
 
         {error && <div className="cp-alert cp-alert-danger">{error}</div>}
         {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải...</p></div>
+          <SkeletonList count={2} />
         ) : (
           <div className="cp-card cp-table-wrap">
             <table className="cp-table">

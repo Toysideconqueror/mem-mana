@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -214,7 +215,7 @@ export default function AdminCampaignInterviewSlotsPage() {
         </form>
 
         {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải các ca phỏng vấn...</p></div>
+          <Skeleton lines={4} />
         ) : slots.length === 0 ? (
           <div className="cp-card"><p className="muted">Chưa có ca nào cho Vòng {round}.</p></div>
         ) : (
