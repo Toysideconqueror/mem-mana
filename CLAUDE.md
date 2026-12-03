@@ -2,8 +2,9 @@
 
 Before planning, generating, or editing any code in this repository, you MUST read and strictly follow:
 
-1. `AGENTS.md` (Single Source of Truth: architecture, 4-member lane ownership, coding/security rules, mandatory AI logging to `docs/ai-logs/`, and PR workflow).
-2. `docs/superpowers/specs/2026-12-02-clubpass-architecture-spec.md`
-3. `docs/superpowers/plans/2026-12-02-clubpass-4member-2round-deploy.md`
+1. `AGENTS.md` (Single Source of Truth: 3-member lane ownership for Hưng / Duy / Thiên Ý, single-project `backend/src/ClubPass.Api/` architecture, DB/security rules, mandatory AI logging to `docs/ai-logs/`, and PR + Swagger QA workflow).
+2. `docs/requirements/ke-hoach-nhom-chot.md` (Canonical 3-member SRS schedule, API contract Section 5, milestones M0–M4, and migration names).
 
-Never edit files outside the active member's assigned lane, never push directly to `main`, and always create/update the corresponding log file in `docs/ai-logs/` using `docs/ai-logs/TEMPLATE.md` before finishing a task.
+Key rules:
+- Follow `Controller → Service → DbContext/Infrastructure → PostgreSQL` under `backend/src/ClubPass.Api/Features/<Feature>/` — never recreate multi-layer Clean Architecture projects or return EF entities directly.
+- Never push directly to `main`, never edit `AppDbContextModelSnapshot.cs` by hand, never commit secrets, and always include a 5-section SRS PR description plus a log entry in `docs/ai-logs/` (from `docs/ai-logs/TEMPLATE.md`) when modifying code, tests, or deploy config.
