@@ -167,11 +167,11 @@ public sealed class ScreeningService(
                 row.Email, $"[{clubName}] Bạn đã qua vòng hồ sơ — mời chọn ca phỏng vấn",
                 $"<p>Chào {name},</p><p>Chúc mừng! Bạn đã qua vòng hồ sơ của {club}.</p>" +
                 $"<p>Vui lòng chọn ca phỏng vấn trước {appTime.Format(deadline)} bằng liên kết tra cứu riêng " +
-                $"trong email xác nhận nộp hồ sơ (trang {statusPage}).</p>")
+                $"trong email xác nhận nộp hồ sơ (trang {statusPage}).</p>", row.ApplicationId)
             : new EmailMessage(EmailType.ScreeningFailed, $"application:{row.ApplicationId}:screening:failed",
                 row.Email, $"[{clubName}] Kết quả vòng hồ sơ",
                 $"<p>Chào {name},</p><p>Cảm ơn bạn đã ứng tuyển {club}. Rất tiếc hồ sơ của bạn chưa phù hợp " +
-                "ở đợt này. Hẹn gặp lại bạn ở các đợt tuyển sau.</p>");
+                "ở đợt này. Hẹn gặp lại bạn ở các đợt tuyển sau.</p>", row.ApplicationId);
 
         try
         {

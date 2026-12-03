@@ -1,4 +1,5 @@
 using ClubRecruitment.Application.Common;
+using ClubRecruitment.Application.Common.Interfaces;
 using ClubRecruitment.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,6 +21,8 @@ public static class DependencyInjection
         services.AddScoped<ScreeningService>();
         services.AddScoped<InterviewAssignmentService>();
         services.AddScoped<CampaignService>();
+        services.AddScoped<EmailDeliveryService>();
+        services.AddScoped<IEmailSender>(provider => provider.GetRequiredService<EmailDeliveryService>());
         return services;
     }
 }

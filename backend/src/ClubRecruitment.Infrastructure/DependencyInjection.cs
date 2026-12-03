@@ -34,7 +34,9 @@ public static class DependencyInjection
 
         services.AddSingleton(JwtOptions.From(configuration, environment));
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
-        services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        // IEmailSender (delivery tracking, T19) is registered by AddApplication; these are its provider and cipher.
+        services.AddSingleton<IEmailTransport, LoggingEmailTransport>();
+        services.AddSingleton<IEmailContentProtector, AesGcmEmailContentProtector>();
         return services;
     }
 }

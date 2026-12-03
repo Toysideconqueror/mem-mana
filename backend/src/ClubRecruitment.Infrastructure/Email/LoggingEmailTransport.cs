@@ -12,8 +12,8 @@ namespace ClubRecruitment.Infrastructure.Email;
 /// For local testing, Email:DevOutputDirectory (set in appsettings.Development.json only) also saves each
 /// email as an .html file on the developer's machine, so the status link can be opened.
 /// </summary>
-public sealed class LoggingEmailSender(ILogger<LoggingEmailSender> logger, IConfiguration configuration,
-    IHostEnvironment environment) : IEmailSender
+public sealed class LoggingEmailTransport(ILogger<LoggingEmailTransport> logger, IConfiguration configuration,
+    IHostEnvironment environment) : IEmailTransport
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {

@@ -156,6 +156,8 @@ public sealed class ScreeningApiTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.Equal($"application:{pass1.Id}:screening:invitation", mine.Single(m => m.To == pass1.Email).IdempotencyKey);
         Assert.Equal(EmailType.ScreeningFailed, mine.Single(m => m.To == fail.Email).Type);
         Assert.Equal($"application:{fail.Id}:screening:failed", mine.Single(m => m.To == fail.Email).IdempotencyKey);
+        Assert.Equal(pass1.Id, mine.Single(m => m.To == pass1.Email).ApplicationId);
+        Assert.Equal(fail.Id, mine.Single(m => m.To == fail.Email).ApplicationId);
         Assert.All(mine, m => Assert.DoesNotContain("bí mật", m.HtmlBody));
     }
 
