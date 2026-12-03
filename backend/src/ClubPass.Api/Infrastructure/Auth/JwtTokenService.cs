@@ -56,7 +56,7 @@ public sealed record IssuedToken(string AccessToken, DateTime ExpiresAt);
 /// </summary>
 public sealed class JwtTokenService(JwtOptions options, TimeProvider timeProvider)
 {
-    public IssuedToken Issue(string email, string? name)
+    public IssuedToken Issue(Guid userId, string email, string? name)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var expiresAt = now.AddMinutes(options.ExpiryMinutes);
@@ -64,7 +64,7 @@ public sealed class JwtTokenService(JwtOptions options, TimeProvider timeProvide
 
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, normalized),
+            new(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new(JwtClaims.Email, normalized),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };

@@ -1,12 +1,19 @@
 using System.Text.Json;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.Clubs;
+using ClubPass.Api.Features.Staff;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClubPass.Api.Infrastructure.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+/// <summary>
+/// Identity user tables only (AspNetUsers, UserLogins for Google, UserClaims, UserTokens): no Identity
+/// roles, because staff roles are per club (ClubUserPermission, T4).
+/// </summary>
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityUserContext<StaffUser, Guid>(options)
 {
     public DbSet<Club> Clubs => Set<Club>();
     public DbSet<RecruitmentCampaign> RecruitmentCampaigns => Set<RecruitmentCampaign>();
@@ -14,6 +21,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         // Each feature keeps its own IEntityTypeConfiguration next to its entity, so two people adding
         // tables never edit the same lines here.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

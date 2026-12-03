@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using ClubPass.Api.Common;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.Dev;
+using ClubPass.Api.Features.Staff;
 using ClubPass.Api.Infrastructure.Auth;
 using ClubPass.Api.Infrastructure.Email;
 using ClubPass.Api.Infrastructure.Persistence;
@@ -46,6 +47,16 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ClubAccessService>();
 builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 builder.Services.AddScoped<ClubService>();
+builder.Services.AddScoped<StaffAccountService>();
+
+// Staff accounts (ASP.NET Core Identity, no passwords: Google Sign-In links an external login in T5).
+builder.Services
+    .AddIdentityCore<StaffUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.User.AllowedUserNameCharacters = string.Empty; // user name = Gmail address, any valid character
+    })
+    .AddEntityFrameworkStores<AppDbContext>();
 
 // ---- Staff authentication: short-lived JWT that only says who the caller is ----
 var jwtOptions = JwtOptions.From(builder.Configuration, builder.Environment);
