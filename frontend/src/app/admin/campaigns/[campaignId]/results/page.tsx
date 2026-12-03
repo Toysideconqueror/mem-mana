@@ -85,19 +85,24 @@ export default function AdminCampaignResultsPage() {
           <section className="cp-card cp-stack">
             <p className="cp-eyebrow">Báo cáo tỷ lệ qua từng vòng</p>
             {[
-              { label: "1. Nộp hồ sơ", value: funnel.totalSubmitted },
-              { label: "2. Duyệt vào Vòng 1", value: funnel.approvedForRound1 },
-              { label: "3. Đã đặt ca Vòng 1", value: funnel.round1Booked },
-              { label: "4. Đạt Vòng 1 (Mở V2)", value: funnel.round1Passed },
-              { label: "5. Đã đặt ca Vòng 2", value: funnel.round2Booked },
-              { label: "6. Trúng tuyển chính thức", value: funnel.accepted },
+              { label: "1. Nộp hồ sơ", value: funnel.totalSubmitted, danger: false },
+              { label: "2. Duyệt vào Vòng 1", value: funnel.approvedForRound1, danger: false },
+              { label: "3. Đã đặt ca Vòng 1", value: funnel.round1Booked, danger: false },
+              { label: "4. Đạt Vòng 1 (Mở V2)", value: funnel.round1Passed, danger: false },
+              { label: "5. Đã đặt ca Vòng 2", value: funnel.round2Booked, danger: false },
+              { label: "6. Trúng tuyển chính thức", value: funnel.accepted, danger: false },
+              { label: "• Không đạt Vòng 1", value: funnel.round1Failed, danger: true },
+              { label: "• Từ chối / Không đạt", value: funnel.rejected, danger: true },
             ].map((row) => (
               <div key={row.label} className="cp-funnel-row small">
-                <span>{row.label}</span>
+                <span className={row.danger ? "muted" : undefined}>{row.label}</span>
                 <div className="cp-funnel-track">
                   <div
                     className="cp-funnel-fill"
-                    style={{ width: `${Math.round((row.value / maxFunnel) * 100)}%` }}
+                    style={{
+                      width: `${Math.round((row.value / maxFunnel) * 100)}%`,
+                      ...(row.danger ? { background: "var(--danger-fg)" } : {}),
+                    }}
                   />
                 </div>
                 <strong className="mono">{row.value}</strong>

@@ -32,6 +32,8 @@ const API_BASE_URL = (
 
 const TOKEN_STORAGE_KEY = "clubpass_access_token";
 
+export const UNAUTHORIZED_EVENT = "clubpass:unauthorized";
+
 export class ApiError extends Error {
   status: number;
 
@@ -95,6 +97,13 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401 && token && !path.startsWith("/api/auth/")) {
+      clearStoredToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      }
+    }
+
     let message = `Yêu cầu thất bại (${response.status}).`;
     try {
       const body = (await response.json()) as {

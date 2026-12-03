@@ -13,6 +13,7 @@ interface EvaluationFormProps {
   interviewSlotId: string;
   applicantName: string;
   initialEvaluation?: EvaluationPrivateDto | null;
+  defaultSaved?: boolean;
   onSubmit: (payload: SubmitEvaluationRequest) => Promise<void>;
 }
 
@@ -21,6 +22,7 @@ export function EvaluationForm({
   interviewSlotId,
   applicantName,
   initialEvaluation,
+  defaultSaved = false,
   onSubmit,
 }: EvaluationFormProps) {
   const [communicationScore, setCommunicationScore] = useState(
@@ -40,7 +42,7 @@ export function EvaluationForm({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(defaultSaved);
 
   const avg = ((communicationScore + technicalScore + cultureFitScore) / 3).toFixed(2);
 

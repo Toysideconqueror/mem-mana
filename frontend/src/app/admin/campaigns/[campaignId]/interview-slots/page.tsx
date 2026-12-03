@@ -8,6 +8,7 @@ import {
   accessControlApi,
   ApiError,
   assignmentsApi,
+  campaignsApi,
   slotsApi,
 } from "@/lib/api/client";
 import { formatTimeRange, localInputToUtcIso } from "@/lib/date-time/format";
@@ -33,13 +34,24 @@ export default function AdminCampaignInterviewSlotsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const userRole = user?.role;
+
   const load = useCallback(async () => {
     try {
-      const slotList = await slotsApi.listByCampaign(campaignId, round);
+      const [slotList, campaign] = await Promise.all([
+        slotsApi.listByCampaign(campaignId, round),
+        campaignsApi.getById(campaignId).catch(() => null),
+      ]);
       setSlots(slotList);
-      if (user?.role === "Admin") {
+      if (userRole === "Admin") {
         const allUsers = await accessControlApi.listUsers().catch(() => []);
-        setInterviewers(allUsers.filter((u) => u.role === "Interviewer"));
+        setInterviewers(
+          allUsers.filter(
+            (u) =>
+              u.role === "Interviewer" &&
+              (!campaign?.clubId || u.clubId === campaign.clubId)
+          )
+        );
       }
       setError(null);
     } catch (err) {
@@ -47,7 +59,7 @@ export default function AdminCampaignInterviewSlotsPage() {
     } finally {
       setLoading(false);
     }
-  }, [campaignId, round, user]);
+  }, [campaignId, round, userRole]);
 
   useEffect(() => {
     void load();

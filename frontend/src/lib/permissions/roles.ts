@@ -35,6 +35,27 @@ export const RECOMMENDATION_LABELS: Record<EvaluationRecommendation, string> = {
   Fail: "Không đạt",
 };
 
+export const ROUND_OUTCOME_LABELS: Record<string, string> = {
+  Pending: "Đang chờ",
+  Passed: "Đạt",
+  Failed: "Không đạt",
+  NotReached: "Chưa tới vòng",
+};
+
+export const FINAL_DECISION_LABELS: Record<string, string> = {
+  Pending: "Đang chờ",
+  Accepted: "Trúng tuyển",
+  Rejected: "Không trúng tuyển",
+};
+
+export function formatRoundOutcome(outcome: string): string {
+  return ROUND_OUTCOME_LABELS[outcome] ?? outcome;
+}
+
+export function formatFinalDecision(decision: string): string {
+  return FINAL_DECISION_LABELS[decision] ?? decision;
+}
+
 export function getHomePathForRole(role: UserRole): string {
   switch (role) {
     case "Admin":

@@ -8,7 +8,12 @@ import { RoundStepper } from "@/components/ui/RoundStepper";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { applicationsApi, resultsApi } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/date-time/format";
-import { canBookRound1, isRound2Unlocked } from "@/lib/permissions/roles";
+import {
+  canBookRound1,
+  formatFinalDecision,
+  formatRoundOutcome,
+  isRound2Unlocked,
+} from "@/lib/permissions/roles";
 import type { ApplicantResultDto, ApplicationDto } from "@/types/api";
 
 export default function ApplicationDetailPage() {
@@ -72,20 +77,23 @@ export default function ApplicationDetailPage() {
             </div>
 
             {publicResult && (
-              <div className="cp-card-inner cp-stack">
+              <div
+                className="cp-card-inner cp-stack"
+                data-testid="public-result-card"
+              >
                 <p className="cp-eyebrow">Kết quả công bố</p>
                 <div className="cp-grid-3">
                   <div>
                     <div className="muted xsmall">Vòng 1</div>
-                    <strong>{publicResult.round1Outcome}</strong>
+                    <strong>{formatRoundOutcome(publicResult.round1Outcome)}</strong>
                   </div>
                   <div>
                     <div className="muted xsmall">Vòng 2</div>
-                    <strong>{publicResult.round2Outcome}</strong>
+                    <strong>{formatRoundOutcome(publicResult.round2Outcome)}</strong>
                   </div>
                   <div>
                     <div className="muted xsmall">Kết quả cuối</div>
-                    <strong>{publicResult.finalDecision}</strong>
+                    <strong>{formatFinalDecision(publicResult.finalDecision)}</strong>
                   </div>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import React, {
   createContext,
   useCallback,
@@ -13,6 +14,7 @@ import {
   clearStoredToken,
   getStoredToken,
   setStoredToken,
+  UNAUTHORIZED_EVENT,
 } from "@/lib/api/client";
 import type {
   LoginRequest,
@@ -35,6 +37,8 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<UserSummaryDto | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -92,6 +96,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refreshMe();
   }, [refreshMe]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearStoredToken();
+      setToken(null);
+      setUser(null);
+      if (pathname !== "/login" && pathname !== "/register") {
+        router.replace("/login");
+      }
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    };
+  }, [pathname, router]);
 
   const login = useCallback(async (payload: LoginRequest) => {
     const res = await authApi.login(payload);
