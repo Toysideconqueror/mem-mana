@@ -3,6 +3,7 @@ using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.Staff;
+using ClubPass.Api.Features.StaffPermissions;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -21,6 +22,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CampaignRound> CampaignRounds => Set<CampaignRound>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<ApplicationAccessToken> ApplicationAccessTokens => Set<ApplicationAccessToken>();
+    public DbSet<ClubUserPermission> ClubUserPermissions => Set<ClubUserPermission>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

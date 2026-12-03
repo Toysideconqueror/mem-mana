@@ -315,6 +315,64 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("ClubPass.Api.Features.StaffPermissions.ClubUserPermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GrantedBy")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "Status");
+
+                    b.HasIndex("Email", "Status");
+
+                    b.HasIndex("ClubId", "Email", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ClubUserPermissions_ActiveGrant")
+                        .HasFilter("\"Status\" = 'ACTIVE'");
+
+                    b.ToTable("ClubUserPermissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClubUserPermissions_Email", "\"Email\" ~ '^[!-?A-~]+@[!-?A-~]+$' AND \"Email\" = lower(\"Email\")");
+
+                            t.HasCheckConstraint("CK_ClubUserPermissions_RevokeAudit", "(\"Status\" = 'ACTIVE' AND \"RevokedAt\" IS NULL AND \"RevokedBy\" IS NULL) OR (\"Status\" = 'REVOKED' AND \"RevokedAt\" IS NOT NULL AND \"RevokedBy\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -413,6 +471,17 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("ClubPass.Api.Features.Campaigns.RecruitmentCampaign", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Clubs.Club", "Club")
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.StaffPermissions.ClubUserPermission", b =>
                 {
                     b.HasOne("ClubPass.Api.Features.Clubs.Club", "Club")
                         .WithMany()
