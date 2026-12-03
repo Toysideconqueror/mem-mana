@@ -1,0 +1,33 @@
+# Render Blueprint for the ClubPass .NET 10 API (Docker).
+# Secrets use `sync: false`: Render asks for their values when the Blueprint is first applied.
+# See docs/deployment/deploy-runbook.md for the full deploy steps.
+services:
+  - type: web
+    name: clubpass-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: ConnectionStrings__DefaultConnection
+        sync: false # Neon connection string, e.g. Host=...;Database=...;Username=...;Password=...;SSL Mode=Require
+      - key: Jwt__Key
+        generateValue: true # random 256-bit value (>= 32 bytes, required outside Development)
+      - key: Jwt__Issuer
+        value: ClubPass
+      - key: Jwt__Audience
+        value: ClubPass
+      - key: Cors__AllowedOrigins
+        sync: false # https://<your-vercel-app>.vercel.app (comma-separated for several origins)
+      - key: Database__AutoMigrate
+        value: "true"
