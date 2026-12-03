@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng
-- **Branch / PR:** `feat/hung-t05-google-signin` / PR pending
+- **Branch / PR:** `feat/hung-t05-google-signin` / PR #18
 - **Task Reference:** T5 — staff Google Sign-In (`POST /api/auth/google {idToken}`); club-permission part completes when T4 merges
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
