@@ -1,0 +1,62 @@
+using ClubRecruitment.Application.Common;
+using ClubRecruitment.Application.Common.Interfaces;
+using ClubRecruitment.Domain.Entities.StaffPermissions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+
+namespace ClubRecruitment.Application.Services;
+
+/// <summary>
+/// The one place that decides what the signed-in staff member may do. Never trust a role, email or
+/// clubId sent by the frontend: the JWT only says who the caller is, and rights are read again on
+/// every request (SYSTEM_ADMIN from configuration; club roles from ClubUserPermission, added in T4),
+/// so revoking a permission takes effect on the next request.
+/// </summary>
+public sealed class ClubAccessService(ICurrentUser currentUser, IConfiguration configuration, IAppDbContext db)
+{
+    public const string SystemAdminForbidden = "SYSTEM_ADMIN_REQUIRED";
+    public const string ClubPermissionRequired = "CLUB_PERMISSION_REQUIRED";
+
+    private readonly HashSet<string> _systemAdmins = (configuration["Auth:SystemAdminEmails"] ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(EmailAddress.Normalize)
+        .ToHashSet();
+
+    /// <summary>Normalized email of the signed-in staff member; 401 when not signed in.</summary>
+    public string GetCurrentEmail()
+    {
+        var email = currentUser.Email;
+        return string.IsNullOrWhiteSpace(email) ? throw ApiException.Unauthorized() : EmailAddress.Normalize(email);
+    }
+
+    public bool IsSystemAdmin(string email) => _systemAdmins.Contains(EmailAddress.Normalize(email));
+
+    /// <summary>Returns the caller's email, or 403 SYSTEM_ADMIN_REQUIRED.</summary>
+    public string RequireSystemAdmin()
+    {
+        var email = GetCurrentEmail();
+        return IsSystemAdmin(email)
+            ? email
+            : throw ApiException.Forbidden(SystemAdminForbidden, "Chỉ quản trị hệ thống được thực hiện thao tác này.");
+    }
+
+    /// <summary>
+    /// True when the caller is SYSTEM_ADMIN or holds one of <paramref name="roles"/> ACTIVE in the club.
+    /// Read from the database on every call: a revoked permission stops working on the next request.
+    /// </summary>
+    public async Task<bool> HasClubRoleAsync(Guid clubId, params StaffRole[] roles)
+    {
+        var email = GetCurrentEmail();
+        return IsSystemAdmin(email) || await db.ClubUserPermissions.AnyAsync(permission =>
+            permission.ClubId == clubId &&
+            permission.Email == email &&
+            permission.Status == PermissionStatus.Active &&
+            roles.Contains(permission.Role));
+    }
+
+    /// <summary>Returns the caller's email, or 403 CLUB_PERMISSION_REQUIRED.</summary>
+    public async Task<string> RequireClubRoleAsync(Guid clubId, params StaffRole[] roles) =>
+        await HasClubRoleAsync(clubId, roles)
+            ? GetCurrentEmail()
+            : throw ApiException.Forbidden(ClubPermissionRequired, "Bạn không có quyền này trong câu lạc bộ.");
+}
