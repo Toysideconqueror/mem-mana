@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** An (M3) lane — implemented by Hưng (M4) at the team's request
-- **Branch / PR:** `feat/an-conflict-free-booking` / PR not opened yet
+- **Branch / PR:** `feat/an-conflict-free-booking` / PR #7
 - **Task Reference:** Task 5 in `docs/superpowers/plans/2026-12-02-clubpass-4member-2round-deploy.md`
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
