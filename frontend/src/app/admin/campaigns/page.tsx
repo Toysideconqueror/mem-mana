@@ -1,44 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { CampaignStatusBadge } from "@/components/ui/StatusBadge";
 import { campaignsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
 import { useAuth } from "@/providers/AuthProvider";
-import type { CampaignDto, CampaignStatus } from "@/types/api";
+import type { CampaignStatus } from "@/types/api";
 
 export default function AdminCampaignsPage() {
   const { user } = useAuth();
-  const [campaigns, setCampaigns] = useState<CampaignDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const list = await campaignsApi.list(
-        user?.role === "ClubManager" && user.clubId ? { clubId: user.clubId } : undefined
-      );
-      setCampaigns(list);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải đợt tuyển.");
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const clubFilter = user?.role === "ClubManager" && user.clubId ? user.clubId : undefined;
+  const query = useApiQuery(user ? `campaigns:admin:${clubFilter ?? "all"}` : null, () =>
+    campaignsApi.list(clubFilter ? { clubId: clubFilter } : undefined)
+  );
+  const campaigns = query.data ?? [];
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const error = actionError ?? errorMessage(query.error, "Không thể tải đợt tuyển.");
 
   const changeStatus = async (campaignId: string, status: CampaignStatus) => {
+    setBusyId(campaignId);
+    setActionError(null);
     try {
       await campaignsApi.updateStatus(campaignId, status);
-      await load();
+      await query.reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể đổi trạng thái.");
+      setActionError(err instanceof Error ? err.message : "Không thể đổi trạng thái.");
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -56,8 +49,8 @@ export default function AdminCampaignsPage() {
         </div>
 
         {error && <div className="cp-alert cp-alert-danger">{error}</div>}
-        {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải...</p></div>
+        {query.isLoading ? (
+          <SkeletonList count={3} />
         ) : campaigns.length === 0 ? (
           <div className="cp-card"><p className="muted">Chưa có đợt tuyển nào.</p></div>
         ) : (
@@ -96,6 +89,7 @@ export default function AdminCampaignsPage() {
                     <button
                       type="button"
                       className="cp-btn cp-btn-ok cp-btn-sm"
+                      disabled={busyId === camp.id}
                       onClick={() => void changeStatus(camp.id, "Open")}
                     >
                       Mở đợt
@@ -105,6 +99,7 @@ export default function AdminCampaignsPage() {
                     <button
                       type="button"
                       className="cp-btn cp-btn-danger cp-btn-sm"
+                      disabled={busyId === camp.id}
                       onClick={() => void changeStatus(camp.id, "Closed")}
                     >
                       Đóng đợt

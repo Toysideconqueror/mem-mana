@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -78,7 +79,7 @@ export default function InterviewerSlotDetailPage() {
   return (
     <RoleGuard allowedRoles={["Interviewer"]}>
       {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải thông tin ca phỏng vấn...</p></div>
+        <Skeleton lines={4} />
       ) : error || !slot ? (
         <div className="cp-stack">
           <div role="alert" className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy ca."}</div>

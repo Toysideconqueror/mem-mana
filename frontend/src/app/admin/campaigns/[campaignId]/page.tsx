@@ -2,32 +2,24 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { CampaignStatusBadge } from "@/components/ui/StatusBadge";
 import { campaignsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
-import type { CampaignDto } from "@/types/api";
 
 export default function AdminCampaignDetailPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
-  const [campaign, setCampaign] = useState<CampaignDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    campaignsApi
-      .getById(campaignId)
-      .then(setCampaign)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tìm thấy đợt tuyển."))
-      .finally(() => setLoading(false));
-  }, [campaignId]);
+  const query = useApiQuery(`campaign:${campaignId}`, () => campaignsApi.getById(campaignId));
+  const campaign = query.data;
+  const error = errorMessage(query.error, "Không tìm thấy đợt tuyển.");
 
   return (
     <RoleGuard allowedRoles={["Admin", "ClubManager"]}>
-      {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải...</p></div>
-      ) : error || !campaign ? (
+      {query.isLoading ? (
+        <Skeleton lines={4} />
+      ) : !campaign ? (
         <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy đợt tuyển."}</div>
       ) : (
         <div className="cp-stack">

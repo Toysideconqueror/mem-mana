@@ -1,26 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { CampaignStatusBadge } from "@/components/ui/StatusBadge";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { campaignsApi } from "@/lib/api/client";
+import { useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
 import { getHomePathForRole } from "@/lib/permissions/roles";
 import { useAuth } from "@/providers/AuthProvider";
-import type { CampaignDto } from "@/types/api";
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [campaigns, setCampaigns] = useState<CampaignDto[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    campaignsApi
-      .list({ status: "Open" })
-      .then((data) => setCampaigns(data.slice(0, 4)))
-      .catch(() => setCampaigns([]))
-      .finally(() => setLoading(false));
-  }, []);
+  const query = useApiQuery("campaigns:open", () => campaignsApi.list({ status: "Open" }));
+  const campaigns = (query.data ?? []).slice(0, 4);
+  const loading = query.isLoading;
 
   return (
     <div className="cp-stack" style={{ gap: "2rem" }}>
@@ -94,9 +87,7 @@ export default function HomePage() {
         </div>
 
         {loading ? (
-          <div className="cp-card">
-            <p className="muted">Đang tải danh sách đợt tuyển...</p>
-          </div>
+          <SkeletonList count={2} />
         ) : campaigns.length === 0 ? (
           <div className="cp-card">
             <p className="muted">

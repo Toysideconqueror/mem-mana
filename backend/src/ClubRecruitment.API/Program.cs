@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
 using ClubRecruitment.API.Configuration;
@@ -6,6 +7,7 @@ using ClubRecruitment.Application.Common.Interfaces;
 using ClubRecruitment.Infrastructure.Auth;
 using ClubRecruitment.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -76,11 +78,27 @@ builder.Services.AddCors(options =>
         {
             policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
         }
+
+        // The web app is on another origin, so every authenticated call needs a CORS preflight.
+        // Let the browser reuse the preflight answer (Chromium caps this at 2 hours) instead of
+        // paying an extra round trip before each request.
+        policy.SetPreflightMaxAge(TimeSpan.FromHours(2));
     });
 });
 
+// Compress JSON responses (Brotli, then gzip). Fastest level: small payloads, low CPU on the free plan.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+
 var app = builder.Build();
 
+app.UseResponseCompression();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

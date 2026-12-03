@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // TODO(Phase 0): configure images/rewrites if needed
+  poweredByHeader: false,
 };
 
 export default nextConfig;

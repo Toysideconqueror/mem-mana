@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -47,7 +48,7 @@ export default function AdminClubDetailPage() {
   return (
     <RoleGuard allowedRoles={["Admin"]}>
       {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải...</p></div>
+        <Skeleton lines={4} />
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="cp-card cp-stack" style={{ maxWidth: "620px" }}>
           <p className="cp-eyebrow">Admin · Chỉnh sửa CLB</p>

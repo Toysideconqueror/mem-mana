@@ -2,42 +2,30 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { ApiError, applicationsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
-import type { ApplicationDto } from "@/types/api";
 
 export default function AdminCampaignApplicationsPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
-  const [applications, setApplications] = useState<ApplicationDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const query = useApiQuery(`applications:campaign:${campaignId}`, () =>
+    applicationsApi.listByCampaign(campaignId)
+  );
+  const applications = query.data ?? [];
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const list = await applicationsApi.listByCampaign(campaignId);
-      setApplications(list);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được danh sách hồ sơ.");
-    } finally {
-      setLoading(false);
-    }
-  }, [campaignId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? errorMessage(query.error, "Không tải được danh sách hồ sơ.");
 
   const handleDecision = async (applicationId: string, approve: boolean) => {
     setBusyId(applicationId);
     setError(null);
     try {
       await applicationsApi.setRound1Eligibility(applicationId, approve);
-      await load();
+      await query.reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Cập nhật hồ sơ thất bại.");
     } finally {
@@ -59,8 +47,8 @@ export default function AdminCampaignApplicationsPage() {
         </div>
 
         {error && <div role="alert" className="cp-alert cp-alert-danger">{error}</div>}
-        {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải hồ sơ...</p></div>
+        {query.isLoading ? (
+          <Skeleton lines={5} />
         ) : applications.length === 0 ? (
           <div className="cp-card"><p className="muted">Chưa có ứng viên nào nộp đơn.</p></div>
         ) : (

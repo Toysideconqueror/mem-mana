@@ -1,25 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CampaignStatusBadge } from "@/components/ui/StatusBadge";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { campaignsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
-import type { CampaignDto } from "@/types/api";
 
 export default function PublicCampaignsPage() {
-  const [campaigns, setCampaigns] = useState<CampaignDto[]>([]);
+  const query = useApiQuery("campaigns:public", () => campaignsApi.list());
+  const campaigns = useMemo(() => query.data ?? [], [query.data]);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    campaignsApi
-      .list()
-      .then(setCampaigns)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không thể tải đợt tuyển."))
-      .finally(() => setLoading(false));
-  }, []);
+  const loading = query.isLoading;
+  const error = errorMessage(query.error, "Không thể tải đợt tuyển.");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -51,7 +45,7 @@ export default function PublicCampaignsPage() {
 
       {error && <div className="cp-alert cp-alert-danger">{error}</div>}
       {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải danh sách đợt tuyển...</p></div>
+        <SkeletonList count={3} />
       ) : filtered.length === 0 ? (
         <div className="cp-card"><p className="muted">Không tìm thấy đợt tuyển phù hợp.</p></div>
       ) : (

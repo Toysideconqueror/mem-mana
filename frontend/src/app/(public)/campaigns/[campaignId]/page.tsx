@@ -2,28 +2,20 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { CampaignStatusBadge } from "@/components/ui/StatusBadge";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { campaignsApi } from "@/lib/api/client";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
-import type { CampaignDto } from "@/types/api";
 
 export default function CampaignDetailPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
-  const [campaign, setCampaign] = useState<CampaignDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useApiQuery(`campaign:${campaignId}`, () => campaignsApi.getById(campaignId));
+  const campaign = query.data;
+  const error = errorMessage(query.error, "Không tìm thấy đợt tuyển.");
 
-  useEffect(() => {
-    campaignsApi
-      .getById(campaignId)
-      .then(setCampaign)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tìm thấy đợt tuyển."))
-      .finally(() => setLoading(false));
-  }, [campaignId]);
-
-  if (loading) return <div className="cp-card"><p className="muted">Đang tải thông tin đợt tuyển...</p></div>;
-  if (error || !campaign) return <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy đợt tuyển."}</div>;
+  if (query.isLoading) return <Skeleton lines={4} />;
+  if (!campaign) return <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy đợt tuyển."}</div>;
 
   return (
     <div className="cp-stack">

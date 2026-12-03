@@ -2,39 +2,28 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { ApiError, applicationsApi, resultsApi } from "@/lib/api/client";
-import type { ApplicationDto, CampaignFunnelDto } from "@/types/api";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 
 export default function AdminCampaignResultsPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
-  const [applications, setApplications] = useState<ApplicationDto[]>([]);
-  const [funnel, setFunnel] = useState<CampaignFunnelDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const query = useApiQuery(`results:campaign:${campaignId}`, async () => {
+    const [apps, report] = await Promise.all([
+      applicationsApi.listByCampaign(campaignId),
+      resultsApi.getFunnel(campaignId).catch(() => null),
+    ]);
+    return { apps, report };
+  });
+  const applications = query.data?.apps ?? [];
+  const funnel = query.data?.report ?? null;
+  const load = query.reload;
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const [apps, report] = await Promise.all([
-        applicationsApi.listByCampaign(campaignId),
-        resultsApi.getFunnel(campaignId).catch(() => null),
-      ]);
-      setApplications(apps);
-      setFunnel(report);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được dữ liệu kết quả.");
-    } finally {
-      setLoading(false);
-    }
-  }, [campaignId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? errorMessage(query.error, "Không tải được dữ liệu kết quả.");
 
   const decideRound1 = async (appId: string, passed: boolean) => {
     setBusyId(appId);
@@ -111,8 +100,8 @@ export default function AdminCampaignResultsPage() {
           </section>
         )}
 
-        {loading ? (
-          <div className="cp-card"><p className="muted">Đang tải danh sách ứng viên...</p></div>
+        {query.isLoading ? (
+          <Skeleton lines={5} />
         ) : (
           <div className="cp-card cp-table-wrap">
             <table className="cp-table">

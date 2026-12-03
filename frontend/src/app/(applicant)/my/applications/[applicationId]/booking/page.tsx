@@ -2,49 +2,36 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
 import { RoleGuard } from "@/components/ui/RoleGuard";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { RoundStepper } from "@/components/ui/RoundStepper";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { ApplicantBookingPanel } from "@/features/bookings/ApplicantBookingPanel";
 import { applicationsApi, bookingsApi, slotsApi } from "@/lib/api/client";
-import type { ApplicationDto, BookingDto, InterviewSlotDto } from "@/types/api";
+import { errorMessage, useApiQuery } from "@/lib/api/query";
 
 export default function ApplicationBookingPage() {
   const { applicationId } = useParams<{ applicationId: string }>();
-  const [application, setApplication] = useState<ApplicationDto | null>(null);
-  const [slots, setSlots] = useState<InterviewSlotDto[]>([]);
-  const [bookings, setBookings] = useState<BookingDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadAll = useCallback(async () => {
-    try {
-      const app = await applicationsApi.getById(applicationId);
-      const [slotList, myBookings] = await Promise.all([
-        slotsApi.listByCampaign(app.campaignId),
-        bookingsApi.listMine(),
-      ]);
-      setApplication(app);
-      setSlots(slotList);
-      setBookings(myBookings);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải danh sách ca phỏng vấn.");
-    } finally {
-      setLoading(false);
-    }
-  }, [applicationId]);
-
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+  const query = useApiQuery(`booking:${applicationId}`, async () => {
+    // My bookings do not depend on the application, so fetch them alongside it.
+    const [app, myBookings] = await Promise.all([
+      applicationsApi.getById(applicationId),
+      bookingsApi.listMine(),
+    ]);
+    const slotList = await slotsApi.listByCampaign(app.campaignId);
+    return { app, slotList, myBookings };
+  });
+  const application = query.data?.app;
+  const slots = query.data?.slotList ?? [];
+  const bookings = query.data?.myBookings ?? [];
+  const loadAll = query.reload;
+  const error = errorMessage(query.error, "Không thể tải danh sách ca phỏng vấn.");
 
   return (
     <RoleGuard allowedRoles={["Applicant"]}>
-      {loading ? (
-        <div className="cp-card"><p className="muted">Đang tải lịch ca phỏng vấn...</p></div>
-      ) : error || !application ? (
+      {query.isLoading ? (
+        <Skeleton lines={5} />
+      ) : !application ? (
         <div className="cp-alert cp-alert-danger">{error ?? "Không tìm thấy hồ sơ."}</div>
       ) : (
         <div className="cp-stack">

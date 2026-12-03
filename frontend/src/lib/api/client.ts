@@ -83,7 +83,9 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const token = init?.token !== undefined ? init.token : getStoredToken();
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    // Only requests with a body need a JSON content type. Leaving it off GETs keeps anonymous
+    // GETs "simple" CORS requests, so the browser skips the extra OPTIONS round trip.
+    ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(init?.headers as Record<string, string> | undefined),
   };
 
