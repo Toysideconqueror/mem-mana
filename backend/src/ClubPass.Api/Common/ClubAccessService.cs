@@ -15,6 +15,7 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
 {
     public const string SystemAdminForbidden = "SYSTEM_ADMIN_REQUIRED";
     public const string ClubPermissionRequired = "CLUB_PERMISSION_REQUIRED";
+    public const string PermissionRevoked = "PERMISSION_REVOKED";
 
     private readonly HashSet<string> _systemAdmins = (configuration["Auth:SystemAdminEmails"] ?? string.Empty)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -77,11 +78,27 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
             roles.Contains(permission.Role));
     }
 
-    /// <summary>Returns the caller's email, or 403 CLUB_PERMISSION_REQUIRED.</summary>
-    public async Task<string> RequireClubRoleAsync(Guid clubId, params StaffRole[] roles) =>
-        await HasClubRoleAsync(clubId, roles)
-            ? GetCurrentEmail()
-            : throw ApiException.Forbidden(ClubPermissionRequired, "Bạn không có quyền này trong câu lạc bộ.");
+    /// <summary>
+    /// Returns the caller's email, or 403: PERMISSION_REVOKED when the caller held one of these roles in the
+    /// club but it was revoked (the frontend shows the "access revoked" screen), else CLUB_PERMISSION_REQUIRED.
+    /// </summary>
+    public async Task<string> RequireClubRoleAsync(Guid clubId, params StaffRole[] roles)
+    {
+        if (await HasClubRoleAsync(clubId, roles))
+        {
+            return GetCurrentEmail();
+        }
+
+        var email = GetCurrentEmail();
+        var wasRevoked = await db.ClubUserPermissions.AnyAsync(permission =>
+            permission.ClubId == clubId &&
+            permission.Email == email &&
+            permission.Status == PermissionStatus.Revoked &&
+            roles.Contains(permission.Role));
+        throw wasRevoked
+            ? ApiException.Forbidden(PermissionRevoked, "Quyền của bạn trong câu lạc bộ này đã bị thu hồi.")
+            : ApiException.Forbidden(ClubPermissionRequired, "Bạn không có quyền này trong câu lạc bộ.");
+    }
 }
 
 /// <summary>Result of <see cref="ClubAccessService.GetStaffAccessAsync"/>.</summary>

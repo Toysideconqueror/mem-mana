@@ -14,7 +14,7 @@ public sealed class AuthService(
     public const string GoogleTokenInvalid = "GOOGLE_TOKEN_INVALID";
     public const string GoogleEmailNotVerified = "GOOGLE_EMAIL_NOT_VERIFIED";
     public const string AccessNotGranted = "ACCESS_NOT_GRANTED";
-    public const string PermissionRevoked = "PERMISSION_REVOKED";
+    public const string PermissionRevoked = ClubAccessService.PermissionRevoked;
 
     /// <summary>
     /// Google Sign-In for club staff. Order matters: verify the token, then check that this Gmail was

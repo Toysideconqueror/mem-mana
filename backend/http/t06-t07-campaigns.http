@@ -1,0 +1,255 @@
+# ====================================================================================================
+# ClubPass API — T6 Quản lý đợt tuyển (staff) + T7 Đợt tuyển công khai (public)
+#
+# Mục đích:
+#   Kiểm thử vòng đời đợt tuyển DRAFT → PUBLISHED → CLOSED / CANCELLED, tự tạo 2 vòng SCREENING + INTERVIEW,
+#   khóa lịch sau công khai, phân quyền và API public không lộ dữ liệu nội bộ.
+#
+# Cách chạy:
+#   1. Khởi chạy API ở môi trường Development với Auth__SystemAdminEmails chứa @adminEmail.
+#   2. Mở file bằng VS Code REST Client (humao.rest-client), dán @clubId (CLB đang hoạt động).
+#   3. Chạy tuần tự từ trên xuống: request sau dùng token/id của request trước.
+#
+# Lưu ý:
+#   - @openAt phải ở quá khứ gần và @closeAt ở tương lai để bước công khai nhận hồ sơ ngay;
+#     nếu chạy sau ngày @closeAt hãy đổi sang ngày tương lai.
+#   - Mọi lỗi trả về dạng { code, message, details }.
+# ====================================================================================================
+
+@baseUrl = http://localhost:5000
+@adminEmail = admin@clubpass.local
+@managerEmail = manager.t06@gmail.com
+@recruiterEmail = recruiter.t06@gmail.com
+# Sao chép id một CLB đang hoạt động từ GET /api/public/clubs hoặc database
+@clubId = <dán id CLB>
+@openAt = 2026-12-01T00:00:00Z
+@closeAt = 2027-01-31T00:00:00Z
+@manager = Bearer {{managerLogin.response.body.accessToken}}
+@recruiter = Bearer {{recruiterLogin.response.body.accessToken}}
+@campaignId = {{createDraft.response.body.id}}
+
+### 1.1. Đăng nhập System Admin (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name adminLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}"
+}
+
+### 1.2. System Admin cấp quyền CLUB_MANAGER
+# Kỳ vọng: 201 Created
+POST {{baseUrl}}/api/admin/clubs/{{clubId}}/managers
+Authorization: Bearer {{adminLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 1.3. Đăng nhập Club Manager (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name managerLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{managerEmail}}"
+}
+
+### 1.4. Club Manager cấp quyền RECRUITER
+# Kỳ vọng: 201 Created
+POST {{baseUrl}}/api/clubs/{{clubId}}/staff
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}",
+  "role": "RECRUITER"
+}
+
+### 1.5. Đăng nhập Recruiter (Development only)
+# Kỳ vọng: 200 OK (trả về accessToken)
+# @name recruiterLogin
+POST {{baseUrl}}/api/dev/login
+Content-Type: application/json
+
+{
+  "email": "{{recruiterEmail}}"
+}
+
+### 2.1. Club Manager tạo đợt tuyển nháp
+# Kỳ vọng: 201 Created (status = DRAFT, rounds = SCREENING/1 + INTERVIEW/2, isAcceptingApplications = false)
+# @name createDraft
+POST {{baseUrl}}/api/clubs/{{clubId}}/campaigns
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Tuyển thành viên K20",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{openAt}}",
+  "closeAt": "{{closeAt}}"
+}
+
+### 2.2. Validation: thiếu tên và closeAt trước openAt
+# Kỳ vọng: 400 VALIDATION_ERROR (details.title, details.closeAt)
+POST {{baseUrl}}/api/clubs/{{clubId}}/campaigns
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "  ",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{closeAt}}",
+  "closeAt": "{{openAt}}"
+}
+
+### 2.3. Recruiter thử tạo đợt tuyển
+# Kỳ vọng: 403 CLUB_PERMISSION_REQUIRED
+POST {{baseUrl}}/api/clubs/{{clubId}}/campaigns
+Authorization: {{recruiter}}
+Content-Type: application/json
+
+{
+  "title": "Không được phép",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{openAt}}",
+  "closeAt": "{{closeAt}}"
+}
+
+### 2.4. Tạo đợt tuyển cho CLB không tồn tại
+# Kỳ vọng: 404 CLUB_NOT_FOUND
+POST {{baseUrl}}/api/clubs/00000000-0000-0000-0000-000000000000/campaigns
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "CLB không tồn tại",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{openAt}}",
+  "closeAt": "{{closeAt}}"
+}
+
+### 3.1. Public không thấy đợt nháp
+# Kỳ vọng: 404 CAMPAIGN_NOT_FOUND
+GET {{baseUrl}}/api/public/campaigns/{{campaignId}}
+
+### 3.2. Recruiter xem danh sách đợt tuyển của CLB (gồm nháp, mới nhất trước)
+# Kỳ vọng: 200 OK
+GET {{baseUrl}}/api/clubs/{{clubId}}/campaigns
+Authorization: {{recruiter}}
+
+### 3.3. Lọc theo trạng thái DRAFT
+# Kỳ vọng: 200 OK (chỉ các đợt DRAFT)
+GET {{baseUrl}}/api/clubs/{{clubId}}/campaigns?status=DRAFT
+Authorization: {{manager}}
+
+### 3.4. Xem chi tiết đợt tuyển (staff)
+# Kỳ vọng: 200 OK (applicationCount, createdBy)
+GET {{baseUrl}}/api/campaigns/{{campaignId}}
+Authorization: {{manager}}
+
+### 4.1. Sửa đợt nháp: đổi tên và thời gian
+# Kỳ vọng: 200 OK
+PUT {{baseUrl}}/api/campaigns/{{campaignId}}
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Tuyển thành viên K20 (đợt 1)",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{openAt}}",
+  "closeAt": "2027-02-15T00:00:00Z"
+}
+
+### 5.1. Đóng đợt còn nháp
+# Kỳ vọng: 409 CAMPAIGN_INVALID_TRANSITION
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/close
+Authorization: {{manager}}
+
+### 5.2. Công khai đợt tuyển
+# Kỳ vọng: 200 OK (status = PUBLISHED, isAcceptingApplications = true)
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/publish
+Authorization: {{manager}}
+
+### 5.3. Công khai lần nữa
+# Kỳ vọng: 409 CAMPAIGN_INVALID_TRANSITION
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/publish
+Authorization: {{manager}}
+
+### 6.1. Sau công khai chỉ sửa tên/mô tả (giữ nguyên thời gian)
+# Kỳ vọng: 200 OK
+PUT {{baseUrl}}/api/campaigns/{{campaignId}}
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Tuyển thành viên K20 — chính thức",
+  "description": "Mô tả cập nhật",
+  "openAt": "{{openAt}}",
+  "closeAt": "2027-02-15T00:00:00Z"
+}
+
+### 6.2. Sau công khai đổi thời gian
+# Kỳ vọng: 409 CAMPAIGN_SCHEDULE_LOCKED
+PUT {{baseUrl}}/api/campaigns/{{campaignId}}
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Tuyển thành viên K20 — chính thức",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{openAt}}",
+  "closeAt": "2027-03-01T00:00:00Z"
+}
+
+### 7.1. Public xem danh sách đợt tuyển của CLB
+# Kỳ vọng: 200 OK (chỉ PUBLISHED/CLOSED của CLB đang hoạt động; không có createdBy, applicationCount)
+GET {{baseUrl}}/api/public/campaigns?clubId={{clubId}}
+
+### 7.2. Public xem chi tiết đợt tuyển
+# Kỳ vọng: 200 OK (clubName, clubSlug, rounds, isAcceptingApplications = true)
+GET {{baseUrl}}/api/public/campaigns/{{campaignId}}
+
+### 8.1. Đóng nhận hồ sơ
+# Kỳ vọng: 200 OK (status = CLOSED, isAcceptingApplications = false)
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/close
+Authorization: {{manager}}
+
+### 8.2. Hủy đợt tuyển
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/cancel
+Authorization: {{manager}}
+
+### 8.3. Hủy lại lần nữa (idempotent)
+# Kỳ vọng: 204 No Content
+POST {{baseUrl}}/api/campaigns/{{campaignId}}/cancel
+Authorization: {{manager}}
+
+### 8.4. Sửa đợt đã hủy
+# Kỳ vọng: 409 CAMPAIGN_CANCELLED
+PUT {{baseUrl}}/api/campaigns/{{campaignId}}
+Authorization: {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Sau khi hủy",
+  "description": "Vòng 1 xét hồ sơ, vòng 2 phỏng vấn.",
+  "openAt": "{{openAt}}",
+  "closeAt": "{{closeAt}}"
+}
+
+### 8.5. Public không thấy đợt đã hủy
+# Kỳ vọng: 404 CAMPAIGN_NOT_FOUND
+GET {{baseUrl}}/api/public/campaigns/{{campaignId}}
+
+### 8.6. Hủy đợt không tồn tại
+# Kỳ vọng: 404 CAMPAIGN_NOT_FOUND
+POST {{baseUrl}}/api/campaigns/00000000-0000-0000-0000-000000000000/cancel
+Authorization: {{manager}}
+
+### 9. Gọi API staff không có Bearer token
+# Kỳ vọng: 401 UNAUTHORIZED
+GET {{baseUrl}}/api/clubs/{{clubId}}/campaigns

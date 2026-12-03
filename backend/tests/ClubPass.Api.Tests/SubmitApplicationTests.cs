@@ -1,5 +1,5 @@
-using System.Net;
 using System.Net.Http.Json;
+using System.Net;
 using System.Text.Json;
 using ClubPass.Api.Features.Applications;
 using ClubPass.Api.Features.Campaigns;

@@ -117,7 +117,8 @@ public sealed class ApplicationService(
                 $"<p>Chào {System.Net.WebUtility.HtmlEncode(application.FullName)},</p>" +
                 $"<p>{System.Net.WebUtility.HtmlEncode(clubName)} đã nhận hồ sơ của bạn lúc {appTime.Format(application.SubmittedAt)}.</p>" +
                 $"<p>Theo dõi trạng thái hồ sơ tại: <a href=\"{statusUrl}\">{statusUrl}</a></p>" +
-                "<p>Đây là liên kết riêng của bạn, vui lòng không chia sẻ cho người khác.</p>"),
+                "<p>Đây là liên kết riêng của bạn, vui lòng không chia sẻ cho người khác.</p>",
+                application.Id),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
