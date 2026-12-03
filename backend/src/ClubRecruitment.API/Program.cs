@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using ClubRecruitment.API.Configuration;
 using ClubRecruitment.API.Middleware;
 using ClubRecruitment.Application.Common.Interfaces;
+using ClubRecruitment.Infrastructure.Auth;
 using ClubRecruitment.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,21 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
             RoleClaimType = "role",
             NameClaimType = "sub"
+        };
+
+        // A token keeps the role/club it was issued with for hours. Reject it as soon as an Admin
+        // changes the user's role or club (or deletes the user), so old permissions cannot be reused.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var checker = new TokenUserStateChecker(context.HttpContext.RequestServices.GetRequiredService<AppDbContext>());
+                if (context.Principal is null
+                    || !await checker.IsCurrentAsync(context.Principal, context.HttpContext.RequestAborted))
+                {
+                    context.Fail(TokenUserStateChecker.StaleTokenMessage);
+                }
+            }
         };
     });
 
