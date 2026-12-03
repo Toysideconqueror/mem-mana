@@ -5,6 +5,7 @@ using ClubPass.Api.Features.Bookings;
 using ClubPass.Api.Features.Campaigns;
 using ClubPass.Api.Features.Clubs;
 using ClubPass.Api.Features.EmailDeliveries;
+using ClubPass.Api.Features.Evaluations;
 using ClubPass.Api.Features.Screening;
 using ClubPass.Api.Features.Slots;
 using ClubPass.Api.Features.Staff;
@@ -36,6 +37,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
     public DbSet<InterviewBooking> InterviewBookings => Set<InterviewBooking>();
     public DbSet<BookingHistory> BookingHistories => Set<BookingHistory>();
+    public DbSet<EvaluationCriterion> EvaluationCriteria => Set<EvaluationCriterion>();
+    public DbSet<InterviewEvaluation> InterviewEvaluations => Set<InterviewEvaluation>();
+    public DbSet<EvaluationDetail> EvaluationDetails => Set<EvaluationDetail>();
+    public DbSet<EvaluationViewPermission> EvaluationViewPermissions => Set<EvaluationViewPermission>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

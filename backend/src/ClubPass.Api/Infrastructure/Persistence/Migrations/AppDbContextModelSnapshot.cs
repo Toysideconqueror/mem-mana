@@ -459,6 +459,181 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.EvaluationCriterion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxScore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinScore")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId", "Order");
+
+                    b.ToTable("EvaluationCriteria", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EvaluationCriteria_Name", "btrim(\"Name\") <> ''");
+
+                            t.HasCheckConstraint("CK_EvaluationCriteria_ScoreRange", "\"MinScore\" >= 0 AND \"MinScore\" < \"MaxScore\" AND \"MaxScore\" <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.EvaluationDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("CriterionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EvaluationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CriterionId");
+
+                    b.HasIndex("EvaluationId", "CriterionId")
+                        .IsUnique();
+
+                    b.ToTable("EvaluationDetails", (string)null);
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.EvaluationViewPermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GrantedBy")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("CampaignId", "PermissionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_EvaluationViewPermissions_ActiveGrant")
+                        .HasFilter("\"Status\" = 'ACTIVE'");
+
+                    b.ToTable("EvaluationViewPermissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EvaluationViewPermissions_RevokeAudit", "(\"Status\" = 'ACTIVE' AND \"RevokedAt\" IS NULL AND \"RevokedBy\" IS NULL) OR (\"Status\" = 'REVOKED' AND \"RevokedAt\" IS NOT NULL AND \"RevokedBy\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.InterviewEvaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InterviewerEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SlotId");
+
+                    b.HasIndex("ApplicationId", "InterviewerEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_InterviewEvaluations_ApplicationInterviewer");
+
+                    b.ToTable("InterviewEvaluations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InterviewEvaluations_Email", "\"InterviewerEmail\" ~ '^[!-?A-~]+@[!-?A-~]+$' AND \"InterviewerEmail\" = lower(\"InterviewerEmail\")");
+
+                            t.HasCheckConstraint("CK_InterviewEvaluations_Submitted", "(\"Status\" = 'DRAFT' AND \"SubmittedAt\" IS NULL) OR (\"Status\" = 'SUBMITTED' AND \"SubmittedAt\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("ClubPass.Api.Features.Screening.InterviewInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -995,6 +1170,74 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Club");
                 });
 
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.EvaluationCriterion", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Campaigns.RecruitmentCampaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.EvaluationDetail", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Evaluations.EvaluationCriterion", "Criterion")
+                        .WithMany()
+                        .HasForeignKey("CriterionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClubPass.Api.Features.Evaluations.InterviewEvaluation", "Evaluation")
+                        .WithMany("Details")
+                        .HasForeignKey("EvaluationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Criterion");
+
+                    b.Navigation("Evaluation");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.EvaluationViewPermission", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Campaigns.RecruitmentCampaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClubPass.Api.Features.StaffPermissions.ClubUserPermission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Permission");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.InterviewEvaluation", b =>
+                {
+                    b.HasOne("ClubPass.Api.Features.Applications.Application", "Application")
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClubPass.Api.Features.Slots.InterviewSlot", "Slot")
+                        .WithMany()
+                        .HasForeignKey("SlotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Slot");
+                });
+
             modelBuilder.Entity("ClubPass.Api.Features.Screening.InterviewInvitation", b =>
                 {
                     b.HasOne("ClubPass.Api.Features.Applications.Application", "Application")
@@ -1088,6 +1331,11 @@ namespace ClubPass.Api.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ClubPass.Api.Features.Campaigns.RecruitmentCampaign", b =>
                 {
                     b.Navigation("Rounds");
+                });
+
+            modelBuilder.Entity("ClubPass.Api.Features.Evaluations.InterviewEvaluation", b =>
+                {
+                    b.Navigation("Details");
                 });
 #pragma warning restore 612, 618
         }
