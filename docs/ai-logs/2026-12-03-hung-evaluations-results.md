@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Member:** Hưng (M4)
-- **Branch / PR:** `feat/hung-evaluations-results` / PR pending
+- **Branch / PR:** `feat/hung-evaluations-results` / PR #4
 - **Task Reference:** Task 6 in `docs/superpowers/plans/2026-12-02-clubpass-4member-2round-deploy.md`
 - **AI Tool & Model:** Claude Code — Claude Opus 5.5
 
@@ -45,4 +45,16 @@ dotnet test backend/ClubRecruitment.sln
 ```
 
 ## 5. Human Review & Manual Corrections
-- Pending human review by Hưng before opening the PR.
+- Reviewed by Hưng before opening PR #4.
+
+## 6. PR #4 Review Follow-up (2026-12-03)
+Reviewer (M1) requested changes; all items fixed:
+- **[Blocking] Cross-round leak:** `ListByApplicationAsync` for an Interviewer now resolves the slot ids the interviewer is assigned to where the application has an **active** booking (round-filtered if given) and returns only evaluations of those slots. An interviewer assigned only to round 1 no longer sees round 2 evaluations when `roundNumber` is omitted.
+- **[Blocking] Cancelled booking leak:** the same check requires `BookingStatus.Active`, so the interviewer of a cancelled/rescheduled slot gets `403`.
+- **[Non-blocking]** `SubmitAsync` checks assignment before application existence (`403` instead of `404` probing); `InternalNotes` > 4000 chars returns `400`; `ResultService` only counts **active** round-2 bookings for funnel/public outcomes.
+- Added 4 tests; all 4 failed against the pre-fix code and pass after the fix.
+
+```bash
+dotnet build backend/ClubRecruitment.sln   # Build succeeded. 0 Warning(s), 0 Error(s)
+dotnet test backend/ClubRecruitment.sln    # UnitTests 30/30, IntegrationTests 1/1 passed
+```

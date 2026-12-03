@@ -75,7 +75,7 @@ public sealed class ResultService(
             .Select(a => new
             {
                 a.Status,
-                ReachedRound2 = a.Bookings.Any(b => b.RoundNumber == 2)
+                ReachedRound2 = a.Bookings.Any(b => b.RoundNumber == 2 && b.Status == BookingStatus.Active)
             })
             .ToListAsync(cancellationToken);
 
@@ -112,7 +112,7 @@ public sealed class ResultService(
                 CampaignTitle = a.Campaign.Title,
                 a.Campaign.ClubId,
                 a.Status,
-                ReachedRound2 = a.Bookings.Any(b => b.RoundNumber == 2)
+                ReachedRound2 = a.Bookings.Any(b => b.RoundNumber == 2 && b.Status == BookingStatus.Active)
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Application not found.");

@@ -14,6 +14,7 @@ public sealed class EvaluationService(
 {
     private const decimal MinScore = 0m;
     private const decimal MaxScore = 10m;
+    private const int MaxInternalNotesLength = 4000; // Matches HasMaxLength(4000) in AppDbContext.
 
     private readonly IAppDbContext _dbContext = dbContext;
     private readonly ICurrentUserService _currentUser = currentUser;
@@ -31,6 +32,12 @@ public sealed class EvaluationService(
         ValidateScore(nameof(request.TechnicalScore), request.TechnicalScore);
         ValidateScore(nameof(request.CultureFitScore), request.CultureFitScore);
 
+        var internalNotes = request.InternalNotes?.Trim() ?? string.Empty;
+        if (internalNotes.Length > MaxInternalNotesLength)
+        {
+            throw new BadRequestException($"InternalNotes must be at most {MaxInternalNotesLength} characters.");
+        }
+
         var interviewerId = _currentUser.UserId;
 
         var slot = await _dbContext.InterviewSlots
@@ -38,18 +45,19 @@ public sealed class EvaluationService(
             .SingleOrDefaultAsync(s => s.Id == request.InterviewSlotId, cancellationToken)
             ?? throw new NotFoundException("Interview slot not found.");
 
-        var applicationExists = await _dbContext.Applications
-            .AnyAsync(a => a.Id == request.ApplicationId && a.CampaignId == slot.CampaignId, cancellationToken);
-        if (!applicationExists)
-        {
-            throw new NotFoundException("Application not found for this interview slot's campaign.");
-        }
-
+        // Check assignment before application existence so unassigned interviewers cannot probe application ids (403, not 404).
         var isAssigned = await _dbContext.InterviewerAssignments
             .AnyAsync(a => a.InterviewSlotId == slot.Id && a.InterviewerId == interviewerId, cancellationToken);
         if (!isAssigned)
         {
             throw new ForbiddenException("You are not assigned to this interview slot.");
+        }
+
+        var applicationExists = await _dbContext.Applications
+            .AnyAsync(a => a.Id == request.ApplicationId && a.CampaignId == slot.CampaignId, cancellationToken);
+        if (!applicationExists)
+        {
+            throw new NotFoundException("Application not found for this interview slot's campaign.");
         }
 
         var hasActiveBooking = await _dbContext.Bookings
@@ -87,7 +95,7 @@ public sealed class EvaluationService(
         evaluation.CultureFitScore = request.CultureFitScore;
         evaluation.TotalScore = totalScore;
         evaluation.Recommendation = request.Recommendation;
-        evaluation.InternalNotes = request.InternalNotes?.Trim() ?? string.Empty;
+        evaluation.InternalNotes = internalNotes;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -110,6 +118,7 @@ public sealed class EvaluationService(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Application not found.");
 
+        List<Guid>? authorizedSlotIds = null;
         switch (_currentUser.Role)
         {
             case UserRole.Admin:
@@ -118,7 +127,7 @@ public sealed class EvaluationService(
                 EnsureSameClub(application.ClubId);
                 break;
             case UserRole.Interviewer:
-                await EnsureInterviewerAssignedToApplicationAsync(applicationId, roundNumber, cancellationToken);
+                authorizedSlotIds = await GetInterviewerAuthorizedSlotIdsAsync(applicationId, roundNumber, cancellationToken);
                 break;
             default:
                 throw new ForbiddenException("You are not allowed to view evaluations.");
@@ -130,6 +139,13 @@ public sealed class EvaluationService(
         if (roundNumber is not null)
         {
             query = query.Where(e => e.RoundNumber == roundNumber);
+        }
+
+        if (authorizedSlotIds is not null)
+        {
+            // Interviewers only see evaluations (their own and co-interviewers') of slots they are assigned to
+            // and in which the application currently holds an active booking — never other rounds or old slots.
+            query = query.Where(e => authorizedSlotIds.Contains(e.InterviewSlotId));
         }
 
         var rows = await query
@@ -210,20 +226,28 @@ public sealed class EvaluationService(
             .ToList();
     }
 
-    private async Task EnsureInterviewerAssignedToApplicationAsync(Guid applicationId, int? roundNumber, CancellationToken cancellationToken)
+    private async Task<List<Guid>> GetInterviewerAuthorizedSlotIdsAsync(Guid applicationId, int? roundNumber, CancellationToken cancellationToken)
     {
         var interviewerId = _currentUser.UserId;
 
-        // The interviewer must be assigned to a slot in which this application holds (or held) a booking for the round requested.
-        var isAssigned = await _dbContext.Bookings
-            .Where(b => b.ApplicationId == applicationId && (roundNumber == null || b.RoundNumber == roundNumber))
-            .AnyAsync(b => _dbContext.InterviewerAssignments
-                .Any(a => a.InterviewSlotId == b.InterviewSlotId && a.InterviewerId == interviewerId), cancellationToken);
+        // Slots the interviewer is assigned to in which this application holds an ACTIVE booking
+        // (cancelled / rescheduled bookings grant nothing), limited to the requested round if given.
+        var slotIds = await _dbContext.Bookings
+            .Where(b => b.ApplicationId == applicationId
+                && b.Status == BookingStatus.Active
+                && (roundNumber == null || b.RoundNumber == roundNumber))
+            .Where(b => _dbContext.InterviewerAssignments
+                .Any(a => a.InterviewSlotId == b.InterviewSlotId && a.InterviewerId == interviewerId))
+            .Select(b => b.InterviewSlotId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
 
-        if (!isAssigned)
+        if (slotIds.Count == 0)
         {
             throw new ForbiddenException("You are not assigned to an interview slot for this application.");
         }
+
+        return slotIds;
     }
 
     private void EnsureSameClub(Guid clubId)

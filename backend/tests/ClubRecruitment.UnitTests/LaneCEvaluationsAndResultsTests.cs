@@ -291,7 +291,95 @@ public sealed class LaneCEvaluationsAndResultsTests : IAsyncLifetime
             () => ResultService().GetApplicantPublicResultAsync(_application.Id));
     }
 
+    // ---- PR #4 review: cross-round and cancelled-booking privacy ----
+
+    [Fact]
+    public async Task ListByApplication_InterviewerAssignedOnlyToRound1_NoRoundFilter_ReturnsOnlyRound1Evaluations()
+    {
+        var round1Only = await AddInterviewerAsync("round1-only@test.vn", _round1Slot);
+
+        ActAs(round1Only);
+        await EvaluationService().SubmitAsync(Round1Request(notes: "R1 note"));
+
+        await BookRound2Async(_application);
+        ActAs(_assignedInterviewer);
+        await EvaluationService().SubmitAsync(Round1Request(notes: "Secret R2 note") with { InterviewSlotId = _round2Slot.Id });
+
+        ActAs(round1Only);
+        var visible = await EvaluationService().ListByApplicationAsync(_application.Id, null);
+
+        Assert.NotEmpty(visible);
+        Assert.All(visible, e => Assert.Equal(1, e.RoundNumber));
+        Assert.DoesNotContain(visible, e => e.InternalNotes == "Secret R2 note");
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => EvaluationService().ListByApplicationAsync(_application.Id, 2));
+    }
+
+    [Fact]
+    public async Task ListByApplication_InterviewerOfCancelledBookingSlot_ThrowsForbiddenException()
+    {
+        // Applicant reschedules from _round1Slot (interviewer X = _assignedInterviewer) to another round 1 slot (interviewer Y).
+        var otherRound1Slot = new InterviewSlot
+        {
+            Id = Guid.NewGuid(), CampaignId = _campaign.Id, RoundNumber = 1,
+            StartTimeUtc = _round1Slot.StartTimeUtc.AddHours(1), EndTimeUtc = _round1Slot.EndTimeUtc.AddHours(1),
+            Location = "P.103", Capacity = 1
+        };
+        _db.InterviewSlots.Add(otherRound1Slot);
+        await _db.SaveChangesAsync();
+        var interviewerY = await AddInterviewerAsync("interviewer-y@test.vn", otherRound1Slot);
+
+        var oldBooking = await _db.Bookings.SingleAsync(b => b.ApplicationId == _application.Id && b.InterviewSlotId == _round1Slot.Id);
+        oldBooking.Status = BookingStatus.Cancelled;
+        await _db.SaveChangesAsync();
+        _db.Bookings.Add(new Booking
+        {
+            Id = Guid.NewGuid(), ApplicationId = _application.Id, InterviewSlotId = otherRound1Slot.Id, RoundNumber = 1
+        });
+        await _db.SaveChangesAsync();
+
+        ActAs(interviewerY);
+        await EvaluationService().SubmitAsync(Round1Request(notes: "Y private note") with { InterviewSlotId = otherRound1Slot.Id });
+
+        ActAs(_assignedInterviewer);
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => EvaluationService().ListByApplicationAsync(_application.Id, null));
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => EvaluationService().ListByApplicationAsync(_application.Id, 1));
+    }
+
+    [Fact]
+    public async Task SubmitEvaluation_UnassignedInterviewerUnknownApplication_ThrowsForbiddenNotNotFound()
+    {
+        ActAs(_unassignedInterviewer);
+
+        var request = Round1Request() with { ApplicationId = Guid.NewGuid() };
+        await Assert.ThrowsAsync<ForbiddenException>(() => EvaluationService().SubmitAsync(request));
+    }
+
+    [Fact]
+    public async Task SubmitEvaluation_InternalNotesTooLong_ThrowsBadRequestException()
+    {
+        ActAs(_assignedInterviewer);
+
+        await Assert.ThrowsAsync<BadRequestException>(
+            () => EvaluationService().SubmitAsync(Round1Request(notes: new string('x', 4001))));
+        Assert.Equal(0, await _db.Evaluations.CountAsync());
+    }
+
     // ---- Helpers ----
+
+    private async Task<User> AddInterviewerAsync(string email, InterviewSlot slot)
+    {
+        var interviewer = NewUser(email, UserRole.Interviewer, _clubA.Id);
+        _db.Users.Add(interviewer);
+        _db.InterviewerAssignments.Add(new InterviewerAssignment
+        {
+            Id = Guid.NewGuid(), InterviewSlotId = slot.Id, InterviewerId = interviewer.Id
+        });
+        await _db.SaveChangesAsync();
+        return interviewer;
+    }
 
     private EvaluationService EvaluationService() => new(_db, _currentUser);
 
