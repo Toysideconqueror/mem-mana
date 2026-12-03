@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using ClubRecruitment.Application.Common.Exceptions;
 using ClubRecruitment.Application.Common.Interfaces;
+using ClubRecruitment.Application.DTOs.AccessControl;
 using ClubRecruitment.Application.DTOs.Auth;
 using ClubRecruitment.Application.DTOs.Clubs;
 using ClubRecruitment.Application.Services;
@@ -260,6 +261,86 @@ public sealed class LaneAAuthAndCampaignTests : IAsyncLifetime
 
         Assert.Equal(new[] { "Club A", "Club B", "Inactive Club" }, clubs.Select(c => c.Name));
         Assert.Equal("club-a", (await ClubService().GetByIdAsync(_clubA.Id)).Slug);
+    }
+
+    // ---- AccessControl (Task 3) ----
+
+    [Theory]
+    [InlineData(UserRole.ClubManager)]
+    [InlineData(UserRole.Interviewer)]
+    public async Task AssignRole_ClubManagerWithoutClubId_ThrowsBadRequestException(UserRole role)
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() => AccessControlService().AssignRoleAsync(
+            _applicant.Id, new AssignUserRoleRequest(role, null)));
+        var stored = await _db.Users.AsNoTracking().SingleAsync(u => u.Id == _applicant.Id);
+        Assert.Equal(UserRole.Applicant, stored.Role);
+    }
+
+    [Fact]
+    public async Task AssignRole_InterviewerToUnknownClub_ThrowsNotFound()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<NotFoundException>(() => AccessControlService().AssignRoleAsync(
+            _applicant.Id, new AssignUserRoleRequest(UserRole.Interviewer, Guid.NewGuid())));
+    }
+
+    [Fact]
+    public async Task AssignRole_ApplicantToInterviewer_SetsRoleAndClub()
+    {
+        ActAs(_admin);
+        var result = await AccessControlService().AssignRoleAsync(
+            _applicant.Id, new AssignUserRoleRequest(UserRole.Interviewer, _clubB.Id));
+
+        Assert.Equal(UserRole.Interviewer, result.Role);
+        Assert.Equal(_clubB.Id, result.ClubId);
+        Assert.Equal("Club B", result.ClubName);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Applicant)]
+    [InlineData(UserRole.Admin)]
+    public async Task AssignRole_ToApplicantOrAdmin_ClearsClubId(UserRole role)
+    {
+        ActAs(_admin);
+        var result = await AccessControlService().AssignRoleAsync(
+            _managerA.Id, new AssignUserRoleRequest(role, _clubA.Id));
+
+        Assert.Equal(role, result.Role);
+        Assert.Null(result.ClubId);
+        Assert.Null(result.ClubName);
+        Assert.Null((await _db.Users.AsNoTracking().SingleAsync(u => u.Id == _managerA.Id)).ClubId);
+    }
+
+    [Fact]
+    public async Task AssignRole_AdminDemotesSelf_ThrowsBadRequest()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<BadRequestException>(() => AccessControlService().AssignRoleAsync(
+            _admin.Id, new AssignUserRoleRequest(UserRole.ClubManager, _clubA.Id)));
+
+        var same = await AccessControlService().AssignRoleAsync(
+            _admin.Id, new AssignUserRoleRequest(UserRole.Admin, null));
+        Assert.Equal(UserRole.Admin, same.Role);
+    }
+
+    [Fact]
+    public async Task AssignRole_UnknownUser_ThrowsNotFound()
+    {
+        ActAs(_admin);
+        await Assert.ThrowsAsync<NotFoundException>(() => AccessControlService().AssignRoleAsync(
+            Guid.NewGuid(), new AssignUserRoleRequest(UserRole.Applicant, null)));
+    }
+
+    [Fact]
+    public async Task ListUsers_ReturnsClubName()
+    {
+        ActAs(_admin);
+        var users = await AccessControlService().ListUsersAsync();
+
+        Assert.Equal(5, users.Count);
+        Assert.Equal("Club A", users.Single(u => u.Id == _managerA.Id).ClubName);
+        Assert.Null(users.Single(u => u.Id == _applicant.Id).ClubName);
     }
 
     private AuthService AuthService() => new(_db, _currentUser,
