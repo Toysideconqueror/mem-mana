@@ -118,7 +118,7 @@ Route /api/public/* không yêu cầu đăng nhập; các route quản trị yê
 
 Task	Chủ	Method & Route	Ràng buộc nghiệp vụ & Tích hợp chính
 T1	Hưng	GET /health	Kiểm tra app sống và kết nối PostgreSQL
-T2	Hưng	GET /api/public/clubs · GET /api/public/clubs/{slug}	Chỉ trả thông tin công khai CLB (seed sẵn 2 CLB)
+T2	Hưng	GET /api/public/clubs · GET /api/public/clubs/{slug} · POST /api/admin/clubs {name, slug?, description?, logoUrl?}	Chỉ trả thông tin công khai CLB (seed sẵn 2 CLB). Đã chốt: SYSTEM_ADMIN tạo CLB (403 SYSTEM_ADMIN_REQUIRED với người khác); slug bỏ trống thì tự tạo từ tên ("CLB Lập trình" → clb-lap-trinh), chỉ gồm a-z, 0-9, dấu gạch ngang, tối đa 80 ký tự; trùng slug → 409 CLUB_SLUG_TAKEN; trả 201 PublicClubResponse
 T3, T5	Hưng	POST /api/auth/google {idToken} · GET /api/me · POST /api/dev/login {email} (chỉ Dev)	Xác minh Google ID token; từ chối Gmail chưa cấp quyền/đã thu hồi; GET /api/me trả {id, email, name, isSystemAdmin, clubs:[{clubId, name, roles}]}
 T4	Duy	POST /api/admin/clubs/{clubId}/managers {email} · GET /api/clubs/{clubId}/staff · POST /api/clubs/{clubId}/staff {email, role} · POST /api/staff-permissions/{id}/revoke	SYSTEM_ADMIN cấp CLUB_MANAGER; CLUB_MANAGER cấp/thu hồi RECRUITER, INTERVIEWER trong CLB mình
 T6	Duy	GET/POST /api/clubs/{clubId}/campaigns · GET/PUT /api/campaigns/{id} · POST /api/campaigns/{id}/publish, /close, /cancel	Tự tạo 2 vòng SCREENING, INTERVIEW; check OpenAt < CloseAt; nháp ẩn khỏi public; PUBLISHED/CLOSED chỉ sửa title/description (openAt/closeAt được bỏ trống hoặc gửi lại y nguyên, lệch < 1 ms coi như không đổi, khác thì 409 CAMPAIGN_SCHEDULE_LOCKED)

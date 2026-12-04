@@ -84,10 +84,12 @@ test("4 actors run a 2-round campaign from application to final result", async (
   const admin = await actor(browser);
   await login(admin, ADMIN);
   await admin.click("text=Quản trị hệ thống");
-  const managerInput = `input[aria-label="Gmail Quản lý ${CLUB}"]`;
-  await admin.fill(managerInput, MANAGER);
-  await admin.click(`form:has(${managerInput}) button`);
-  await expect(admin.getByText("Đã cấp quyền Quản lý")).toBeVisible();
+  await admin.click(`a[aria-label="Quản lý ${CLUB}"]`);
+  await admin.click('.cp-tab:has-text("Nhân sự & phân quyền")');
+  await admin.fill('input[aria-label="Gmail nhân sự"]', MANAGER);
+  await admin.selectOption('select[aria-label="Vai trò"]', "CLUB_MANAGER");
+  await admin.click('button:has-text("Cấp quyền")');
+  await expect(admin.locator(`td:has-text("${MANAGER}")`)).toBeVisible();
 
   // 2. Club Manager grants a Recruiter and an Interviewer.
   const manager = await actor(browser);

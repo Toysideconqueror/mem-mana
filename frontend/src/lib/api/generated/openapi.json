@@ -50,6 +50,35 @@
                 }
             }
         },
+        "/api/me": {
+            "get": {
+                "tags": [
+                    "Me"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/admin/clubs/{clubId}/managers": {
             "post": {
                 "tags": [
@@ -243,35 +272,6 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
-                    }
-                }
-            }
-        },
-        "/api/me": {
-            "get": {
-                "tags": [
-                    "Me"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "text/plain": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MeResponse"
-                                }
-                            },
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MeResponse"
-                                }
-                            },
-                            "text/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/MeResponse"
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -1449,6 +1449,55 @@
                             "text/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DevLoginResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/clubs": {
+            "post": {
+                "tags": [
+                    "AdminClubs"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateClubRequest"
+                            }
+                        },
+                        "text/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateClubRequest"
+                            }
+                        },
+                        "application/*+json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateClubRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicClubResponse"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicClubResponse"
+                                }
+                            },
+                            "text/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicClubResponse"
                                 }
                             }
                         }
@@ -3325,6 +3374,41 @@
                     }
                 }
             },
+            "CreateClubRequest": {
+                "required": [
+                    "name",
+                    "slug",
+                    "description",
+                    "logoUrl"
+                ],
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "slug": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "description": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "logoUrl": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                }
+            },
             "CreateCriterionRequest": {
                 "required": [
                     "name",
@@ -4966,10 +5050,10 @@
             "name": "CampaignStats"
         },
         {
-            "name": "StaffPermissions"
+            "name": "Me"
         },
         {
-            "name": "Me"
+            "name": "StaffPermissions"
         },
         {
             "name": "InterviewSlots"
@@ -4988,6 +5072,9 @@
         },
         {
             "name": "Dev"
+        },
+        {
+            "name": "AdminClubs"
         },
         {
             "name": "Clubs"
