@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Member:** Thiên Ý
-- **Branch / PR:** `feat/y-fe-liquid-glass-ui` / PR chưa mở (chờ Thiên Ý test local)
+- **Branch / PR:** `feat/y-fe-liquid-glass-ui` / PR #43 (merged); follow-up `feat/y-fe-eval-form-key` (evaluation form key fix from the PR 43 review)
 - **Task Reference:** Stage B (frontend Next.js) in `docs/requirements/ke-hoach-nhom-chot.md`; based on `main` (staff keep Google sign-in: PR #42 was closed on purpose)
 - **AI Tool & Model:** Claude Code
 
@@ -30,6 +30,8 @@ Bugs fixed:
   next field down; they now size to their content.
 - Missing favicon (404 on every page): added `app/icon.svg` (the ClubPass mark).
 - Interviewer evaluation: "Lưu nháp" remounted the editor (key on `updatedAt`), so the "Đã lưu nháp" message vanished.
+  The editor is now keyed on the application id (review of PR 43), so moving from one application to another still
+  resets the scores and comment.
 - `/status`: opening the email link while `/status` was already open only changed the hash and the token was ignored.
 - Round 1 list linked to applications without `?club=`, so the sidebar lost the active club.
 - Criteria row put its error box inside a flex row; Meet link on the application page was raw text, now a link.
