@@ -120,7 +120,7 @@ export function OverviewTab({
         {stats.data && (
           <div className="cp-grid-2">
             {stats.data.rates.map((rate) => (
-              <div key={rate.key} className="cp-card-inner">
+              <div key={rate.key} className="cp-card-inner cp-stat">
                 <p className="cp-eyebrow">{rate.label}</p>
                 <strong>{rate.display}</strong>
               </div>

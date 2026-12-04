@@ -83,7 +83,7 @@ export function EvaluationEditor({
               value={scores[criterion.id] ?? ""}
               onChange={(e) => setScores((prev) => ({ ...prev, [criterion.id]: e.target.value }))}
             />
-            {fieldError && <span className="xsmall" style={{ color: "var(--danger-fg)" }}>{fieldError.join(" ")}</span>}
+            {fieldError && <span className="cp-field-error">{fieldError.join(" ")}</span>}
           </div>
         );
       })}
