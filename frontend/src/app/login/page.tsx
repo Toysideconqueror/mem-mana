@@ -29,7 +29,7 @@ function nextPath(): string {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { me, signInWithGoogle, devSignIn } = useAuth();
+  const { me, isConfirmed, sessionError, logout, signInWithGoogle, devSignIn } = useAuth();
   const buttonRef = useRef<HTMLDivElement>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -37,8 +37,10 @@ export default function LoginPage() {
   const [devEmail, setDevEmail] = useState("");
 
   useEffect(() => {
-    if (me) router.replace(nextPath());
-  }, [me, router]);
+    // Only a session the API just confirmed leaves this page: a cached profile alone could loop the user between
+    // /login and a staff area that cannot load.
+    if (me && isConfirmed) router.replace(nextPath());
+  }, [me, isConfirmed, router]);
 
   const onCredential = useCallback(
     async (credential: string) => {
@@ -102,6 +104,17 @@ export default function LoginPage() {
           </p>
         </div>
         <ErrorAlert error={error} />
+        {me && !isConfirmed && sessionError !== null && (
+          <div role="alert" className="cp-alert cp-alert-danger cp-stack" style={{ gap: "0.5rem" }}>
+            <span>
+              Không xác nhận được phiên đăng nhập trước ({me.email}). Hãy đăng nhập lại, hoặc xóa phiên cũ trên
+              trình duyệt này.
+            </span>
+            <button type="button" className="cp-btn cp-btn-sm" style={{ alignSelf: "flex-start" }} onClick={logout}>
+              Xóa phiên cũ
+            </button>
+          </div>
+        )}
         {GOOGLE_CONFIGURED ? (
           <div className="cp-google" aria-busy={busy}>
             <div ref={buttonRef} />

@@ -10,7 +10,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { ApiError, authApi, getStoredToken, setStoredToken, UNAUTHORIZED_EVENT } from "@/lib/api/client";
+import { ApiError, authApi, getStoredToken, isTokenExpired, setStoredToken, UNAUTHORIZED_EVENT } from "@/lib/api/client";
 import { clearQueryCache } from "@/lib/api/query";
 import type { Me, StaffRole } from "@/lib/api/types";
 
@@ -22,6 +22,10 @@ import type { Me, StaffRole } from "@/lib/api/types";
 interface AuthContextValue {
   me: Me | null;
   isLoading: boolean;
+  /** True once /api/me (or a fresh sign-in) confirmed `me` in this page load; false while it is only the cached copy. */
+  isConfirmed: boolean;
+  /** Why the stored session could not be confirmed (API unreachable or failing), if it could not. */
+  sessionError: unknown;
   theme: "dark" | "light";
   toggleTheme: () => void;
   signInWithGoogle: (idToken: string) => Promise<Me>;
@@ -58,18 +62,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  const [sessionError, setSessionError] = useState<unknown>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useLayoutEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
     if (current === "light" || current === "dark") setTheme(current);
+    const token = getStoredToken();
+    if (!token) return;
+    // An expired JWT is dropped at once: keeping it would show staff menus whose every call then fails.
+    if (isTokenExpired(token)) {
+      setStoredToken(null);
+      writeCachedMe(null);
+      return;
+    }
     // Show the last known profile at once; /api/me confirms it below.
-    if (getStoredToken()) {
-      const cached = readCachedMe();
-      if (cached) {
-        setMe(cached);
-        setIsLoading(false);
-      }
+    const cached = readCachedMe();
+    if (cached) {
+      setMe(cached);
+      setIsLoading(false);
     }
   }, []);
 
@@ -91,11 +103,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     writeCachedMe(null);
     clearQueryCache();
     setMe(null);
+    setIsConfirmed(false);
+    setSessionError(null);
   }, []);
 
   const refreshMe = useCallback(async () => {
-    if (!getStoredToken()) {
-      setMe(null);
+    const token = getStoredToken();
+    if (!token || isTokenExpired(token)) {
+      signOutLocally();
       setIsLoading(false);
       return;
     }
@@ -103,9 +118,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const profile = await authApi.me();
       writeCachedMe(profile);
       setMe(profile);
+      setIsConfirmed(true);
+      setSessionError(null);
     } catch (err) {
-      // Only a rejected token ends the session; a cold or unreachable API keeps the user signed in.
+      // A rejected token ends the session. Any other failure (API asleep, unreachable, 5xx) keeps the token so a
+      // retry can still confirm it, but is reported: the staff area shows it with "Thử lại" and "Đăng xuất".
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) signOutLocally();
+      else setSessionError(err);
     } finally {
       setIsLoading(false);
     }
@@ -130,6 +149,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const confirmed = profile ?? (await authApi.me(token));
     writeCachedMe(confirmed);
     setMe(confirmed);
+    setIsConfirmed(true);
+    setSessionError(null);
     setIsLoading(false);
     return confirmed;
   }, []);
@@ -163,6 +184,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       me,
       isLoading,
+      isConfirmed,
+      sessionError,
       theme,
       toggleTheme,
       signInWithGoogle,
@@ -171,7 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshMe,
       rolesIn,
     }),
-    [me, isLoading, theme, toggleTheme, signInWithGoogle, devSignIn, signOutLocally, refreshMe, rolesIn]
+    [me, isLoading, isConfirmed, sessionError, theme, toggleTheme, signInWithGoogle, devSignIn, signOutLocally, refreshMe, rolesIn]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
