@@ -10,7 +10,7 @@ import { CampaignForm } from "@/features/staff/CampaignForm";
 import { publicApi, staffApi } from "@/lib/api/client";
 import { useApiQuery } from "@/lib/api/query";
 import { formatDateTime } from "@/lib/date-time/format";
-import { EMAIL_TYPE_LABELS } from "@/lib/labels";
+import { EMAIL_TYPE_LABELS, ROLE_LABELS } from "@/lib/labels";
 import { useAuth } from "@/providers/AuthProvider";
 
 type Tab = "campaigns" | "staff" | "emails";
@@ -33,11 +33,14 @@ export default function ClubWorkspace() {
         <div>
           <p className="cp-eyebrow">Không gian CLB</p>
           <h1>{clubName}</h1>
-          <span className="cp-row">
-            {roles.map((role) => (
-              <RoleBadge key={role} role={role} />
-            ))}
-          </span>
+          {/* The caller's own roles here; the system admin holds none (the account menu already says "Admin hệ thống"). */}
+          {!me?.isSystemAdmin && (
+            <span className="cp-row">
+              {roles.map((role) => (
+                <RoleBadge key={role} role={role} />
+              ))}
+            </span>
+          )}
         </div>
       </div>
       {onlyInterviewer ? (
@@ -56,7 +59,7 @@ export default function ClubWorkspace() {
             ]}
           />
           {tab === "campaigns" && <CampaignsTab clubId={clubId} canCreate={isManager} />}
-          {tab === "staff" && isManager && <StaffTab clubId={clubId} />}
+          {tab === "staff" && isManager && <StaffTab clubId={clubId} canGrantManager={!!me?.isSystemAdmin} />}
           {tab === "emails" && <EmailsTab clubId={clubId} canRetry={isManager} />}
         </>
       )}
@@ -113,10 +116,13 @@ function CampaignsTab({ clubId, canCreate }: { clubId: string; canCreate: boolea
   );
 }
 
-function StaffTab({ clubId }: { clubId: string }) {
+type GrantRole = "CLUB_MANAGER" | "RECRUITER" | "INTERVIEWER";
+
+/** Every club permission is granted here; CLUB_MANAGER only by the system admin (POST /api/admin/clubs/{id}/managers). */
+function StaffTab({ clubId, canGrantManager }: { clubId: string; canGrantManager: boolean }) {
   const staff = useApiQuery(`club:${clubId}:staff`, () => staffApi.staff(clubId));
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"RECRUITER" | "INTERVIEWER">("INTERVIEWER");
+  const [role, setRole] = useState<GrantRole>(canGrantManager ? "CLUB_MANAGER" : "INTERVIEWER");
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -132,31 +138,37 @@ function StaffTab({ clubId }: { clubId: string }) {
     }
   };
 
+  const grant = () => {
+    const gmail = email.trim();
+    void run(async () => {
+      if (role === "CLUB_MANAGER") await staffApi.grantManager(clubId, gmail);
+      else await staffApi.grantStaff(clubId, gmail, role);
+      setEmail("");
+    }, `Đã cấp quyền ${ROLE_LABELS[role]} cho ${gmail}.`);
+  };
+
   return (
     <div className="cp-stack">
       <form
-        className="cp-card cp-row"
+        className="cp-inline-form"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(async () => {
-            await staffApi.grantStaff(clubId, email.trim(), role);
-            setEmail("");
-          }, `Đã cấp quyền cho ${email.trim()}.`);
+          grant();
         }}
       >
         <input
           className="cp-input"
-          style={{ flex: 1, minWidth: 220 }}
           type="email"
-          placeholder="gmail.nhan.su@gmail.com"
+          placeholder="Gmail nhân sự cần cấp quyền"
           aria-label="Gmail nhân sự"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <select className="cp-select" aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-          <option value="INTERVIEWER">Người phỏng vấn</option>
-          <option value="RECRUITER">Ban tuyển</option>
+        <select className="cp-select" aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value as GrantRole)}>
+          {canGrantManager && <option value="CLUB_MANAGER">{ROLE_LABELS.CLUB_MANAGER}</option>}
+          <option value="RECRUITER">{ROLE_LABELS.RECRUITER}</option>
+          <option value="INTERVIEWER">{ROLE_LABELS.INTERVIEWER}</option>
         </select>
         <button type="submit" className="cp-btn cp-btn-primary cp-btn-sm">
           Cấp quyền
@@ -164,56 +176,65 @@ function StaffTab({ clubId }: { clubId: string }) {
       </form>
       {done && <SuccessAlert>{done}</SuccessAlert>}
       <ErrorAlert error={error ?? staff.error} />
-      <div className="cp-table-wrap">
-        <table className="cp-table">
-          <thead>
-            <tr>
-              <th>Gmail</th>
-              <th>Vai trò</th>
-              <th>Trạng thái</th>
-              <th>Cấp bởi</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {staff.data?.map((permission) => (
-              <tr key={permission.id}>
-                <td>{permission.email}</td>
-                <td>
-                  <RoleBadge role={permission.role} />
-                </td>
-                <td>
-                  {permission.status === "ACTIVE" ? (
-                    <span className="cp-badge cp-badge-ok">Đang hoạt động</span>
-                  ) : (
-                    <span className="cp-badge cp-badge-danger" title={`${permission.revokedBy} · ${formatDateTime(permission.revokedAt)}`}>
-                      Đã thu hồi
-                    </span>
-                  )}
-                </td>
-                <td className="small muted">
-                  {permission.grantedBy}
-                  <br />
-                  {formatDateTime(permission.grantedAt)}
-                </td>
-                <td>
-                  {permission.status === "ACTIVE" && (
-                    <button
-                      type="button"
-                      className="cp-btn cp-btn-danger cp-btn-sm"
-                      onClick={() =>
-                        void run(() => staffApi.revokePermission(permission.id), `Đã thu hồi quyền của ${permission.email}.`)
-                      }
-                    >
-                      Thu hồi
-                    </button>
-                  )}
-                </td>
+      {staff.data?.length === 0 && (
+        <EmptyState>
+          {canGrantManager
+            ? "CLB chưa có nhân sự nào. Cấp quyền Quản lý CLB trước; Quản lý sẽ tự cấp Ban tuyển và Người phỏng vấn."
+            : "CLB chưa có Ban tuyển hay Người phỏng vấn nào."}
+        </EmptyState>
+      )}
+      {!!staff.data?.length && (
+        <div className="cp-table-wrap">
+          <table className="cp-table">
+            <thead>
+              <tr>
+                <th>Gmail</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Cấp bởi</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {staff.data.map((permission) => (
+                <tr key={permission.id}>
+                  <td>{permission.email}</td>
+                  <td>
+                    <RoleBadge role={permission.role} />
+                  </td>
+                  <td>
+                    {permission.status === "ACTIVE" ? (
+                      <span className="cp-badge cp-badge-ok">Đang hoạt động</span>
+                    ) : (
+                      <span className="cp-badge cp-badge-danger" title={`${permission.revokedBy} · ${formatDateTime(permission.revokedAt)}`}>
+                        Đã thu hồi
+                      </span>
+                    )}
+                  </td>
+                  <td className="small muted">
+                    {permission.grantedBy}
+                    <br />
+                    {formatDateTime(permission.grantedAt)}
+                  </td>
+                  <td>
+                    {permission.status === "ACTIVE" && (permission.role !== "CLUB_MANAGER" || canGrantManager) && (
+                      <button
+                        type="button"
+                        className="cp-btn cp-btn-danger cp-btn-sm"
+                        onClick={() =>
+                          void run(() => staffApi.revokePermission(permission.id), `Đã thu hồi quyền của ${permission.email}.`)
+                        }
+                      >
+                        Thu hồi
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

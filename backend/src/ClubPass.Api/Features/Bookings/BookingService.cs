@@ -71,11 +71,25 @@ public sealed class BookingService(
             return replay;
         }
 
-        EnsureOpen(context);
-        if (await CurrentBookingAsync(context.ApplicationId, CancellationToken.None) is { } existing)
+        try
         {
-            throw ApiException.Conflict(AlreadyBooked, "Bạn đã chọn ca rồi. Hãy dùng chức năng đổi ca.",
-                new { currentSlotId = existing.SlotId });
+            EnsureOpen(context);
+            if (await CurrentBookingAsync(context.ApplicationId, CancellationToken.None) is { } existing)
+            {
+                throw ApiException.Conflict(AlreadyBooked, "Bạn đã chọn ca rồi. Hãy dùng chức năng đổi ca.",
+                    new { currentSlotId = existing.SlotId });
+            }
+        }
+        catch (ApiException exception) when (exception.StatusCode == StatusCodes.Status409Conflict)
+        {
+            // A parallel request with this same key may have committed between the replay check above and here
+            // (the booking we just saw is its own): replay it instead of refusing the same click.
+            if (await ReplayAsync(context.ApplicationId, key, BookingAction.Booked, slotId) is { } replayed)
+            {
+                return replayed;
+            }
+
+            throw;
         }
 
         var bookingId = Guid.CreateVersion7();
@@ -127,22 +141,37 @@ public sealed class BookingService(
             return replay;
         }
 
-        EnsureOpen(context);
-        var current = await CurrentBookingAsync(context.ApplicationId, CancellationToken.None)
-                      ?? throw ApiException.Conflict(NoActiveBooking, "Bạn chưa chọn ca nào để đổi.");
-        if (current.SlotId == newSlotId)
-        {
-            throw ApiException.Conflict(SameSlot, "Bạn đang ở ca này rồi.");
-        }
-
-        // Check the new slot first, without touching the current booking.
         var now = Now();
-        var preview = await db.InterviewSlots.AsNoTracking()
-            .Where(s => s.Id == newSlotId)
-            .Select(s => new LockedSlot(s.Id, s.CampaignId, s.Status, s.StartAt, s.Capacity))
-            .FirstOrDefaultAsync(CancellationToken.None);
-        EnsureBookable(preview, context, now);
-        await EnsureSeatAsync(preview!);
+        MyBookingSlotResponse current;
+        try
+        {
+            EnsureOpen(context);
+            current = await CurrentBookingAsync(context.ApplicationId, CancellationToken.None)
+                      ?? throw ApiException.Conflict(NoActiveBooking, "Bạn chưa chọn ca nào để đổi.");
+            if (current.SlotId == newSlotId)
+            {
+                throw ApiException.Conflict(SameSlot, "Bạn đang ở ca này rồi.");
+            }
+
+            // Check the new slot first, without touching the current booking.
+            var preview = await db.InterviewSlots.AsNoTracking()
+                .Where(s => s.Id == newSlotId)
+                .Select(s => new LockedSlot(s.Id, s.CampaignId, s.Status, s.StartAt, s.Capacity))
+                .FirstOrDefaultAsync(CancellationToken.None);
+            EnsureBookable(preview, context, now);
+            await EnsureSeatAsync(preview!);
+        }
+        catch (ApiException exception) when (exception.StatusCode == StatusCodes.Status409Conflict)
+        {
+            // Same race as in BookAsync: a parallel change with this key may have just moved the booking (SAME_SLOT)
+            // or taken the last seat of the new slot itself (SLOT_FULL). Replay it instead of refusing the same click.
+            if (await ReplayAsync(context.ApplicationId, key, BookingAction.Changed, newSlotId) is { } replayed)
+            {
+                return replayed;
+            }
+
+            throw;
+        }
 
         var bookingId = Guid.CreateVersion7();
         try

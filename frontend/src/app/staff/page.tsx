@@ -19,7 +19,7 @@ export default function StaffHome() {
       </div>
       {me.isSystemAdmin && (
         <InfoAlert>
-          Bạn là quản trị hệ thống: cấp quyền Quản lý CLB tại <Link href="/staff/admin">Quản trị hệ thống</Link>.
+          Bạn là quản trị hệ thống: tạo câu lạc bộ và cấp quyền Quản lý CLB tại <Link href="/staff/admin">Quản trị hệ thống</Link>.
         </InfoAlert>
       )}
       {me.clubs.length === 0 && !me.isSystemAdmin && (
@@ -27,7 +27,15 @@ export default function StaffHome() {
       )}
       <div className="cp-grid-2">
         {me.clubs.map((club) => (
-          <Link key={club.clubId} href={`/staff/clubs/${club.clubId}`} className="cp-card cp-stack" style={{ textDecoration: "none" }}>
+          <Link
+            key={club.clubId}
+            // An interviewer-only club has no workspace: its work is the interview schedule.
+            href={
+              club.roles.includes("CLUB_MANAGER") || club.roles.includes("RECRUITER") ? `/staff/clubs/${club.clubId}` : "/staff/schedule"
+            }
+            className="cp-card cp-stack"
+            style={{ textDecoration: "none" }}
+          >
             <strong>{club.name}</strong>
             <span className="cp-row">
               {club.roles.map((role) => (

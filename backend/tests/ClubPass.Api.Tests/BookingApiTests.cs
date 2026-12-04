@@ -178,6 +178,30 @@ public sealed class BookingApiTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
+    public async Task Change_SameKeyInParallel_ReplaysOneChange()
+    {
+        var flow = await RecruitmentFlow.StartAsync(factory);
+        var applicant = await flow.InvitedAsync();
+        var first = await flow.SlotAsync(capacity: 1);
+        // One seat: the first request takes it, so a parallel same-key request must replay, not answer SLOT_FULL.
+        var second = await flow.SlotAsync(capacity: 1, hour: 14);
+        await flow.BookedAsync(applicant, first);
+        var key = Guid.NewGuid().ToString();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => flow.ChangeAsync(applicant, second, key)));
+
+        foreach (var response in responses)
+        {
+            Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        }
+
+        Assert.Equal(second, (await flow.MyApplicationAsync(applicant)).GetProperty("booking").GetProperty("slotId").GetGuid());
+        Assert.Equal(1, await flow.QueryAsync(db =>
+            db.BookingHistories.CountAsync(h => h.ApplicationId == applicant.Id && h.Action == BookingAction.Changed)));
+        Assert.Equal(2, flow.Emails.Sent.Count(m => m.To == applicant.Email && m.Type == EmailType.BookingConfirmed));
+    }
+
+    [Fact]
     public async Task Change_ToAFullSlot_KeepsTheOriginalBooking()
     {
         var flow = await RecruitmentFlow.StartAsync(factory);
