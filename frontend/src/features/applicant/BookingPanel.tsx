@@ -62,7 +62,7 @@ export function BookingPanel({
   return (
     <section className="cp-card cp-stack">
       <div className="cp-between">
-        <h2 style={{ margin: 0, fontSize: "1.15rem" }}>{isChange ? "Đổi ca phỏng vấn" : "Chọn ca phỏng vấn"}</h2>
+        <h2 className="cp-card-title">{isChange ? "Đổi ca phỏng vấn" : "Chọn ca phỏng vấn"}</h2>
         <span className="cp-badge">Hạn chọn/đổi: {formatDateTime(slots.bookingDeadline)}</span>
       </div>
 
@@ -82,12 +82,9 @@ export function BookingPanel({
               return (
                 <label
                   key={slot.id}
-                  className="cp-card-inner cp-between"
-                  style={{
-                    cursor: disabled ? "default" : "pointer",
-                    opacity: slot.isFull && !current ? 0.55 : 1,
-                    borderColor: selected === slot.id || current ? "var(--border-strong)" : undefined,
-                  }}
+                  className={`cp-option ${selected === slot.id || current ? "is-selected" : ""} ${disabled ? "is-disabled" : ""} ${
+                    slot.isFull && !current ? "is-full" : ""
+                  }`}
                 >
                   <span className="cp-row">
                     <input

@@ -42,7 +42,7 @@ export default function ApplicationPage() {
       <div className="cp-grid-2" style={{ alignItems: "start" }}>
         <section className="cp-card cp-stack">
           <strong>Thông tin ứng tuyển</strong>
-          <dl className="small" style={{ margin: 0, display: "grid", gridTemplateColumns: "120px 1fr", gap: "0.35rem" }}>
+          <dl className="cp-dl">
             <dt className="muted">MSSV</dt>
             <dd style={{ margin: 0 }}>{a.studentId}</dd>
             <dt className="muted">Ngành</dt>
@@ -55,7 +55,7 @@ export default function ApplicationPage() {
             <dd style={{ margin: 0 }}>{a.phoneNumber}</dd>
             <dt className="muted">Facebook</dt>
             <dd style={{ margin: 0 }}>
-              <a href={a.facebookUrl} target="_blank" rel="noreferrer noopener">
+              <a className="cp-link" href={a.facebookUrl} target="_blank" rel="noreferrer noopener">
                 {a.facebookUrl}
               </a>
             </dd>
@@ -75,8 +75,16 @@ export default function ApplicationPage() {
           {a.bookingDeadline && <p className="small muted" style={{ margin: 0 }}>Hạn chọn ca: {formatDateTime(a.bookingDeadline)}</p>}
           {a.booking ? (
             <p className="small" style={{ margin: 0 }}>
-              Lịch phỏng vấn: <strong>{formatTimeRange(a.booking.startAt, a.booking.endAt)}</strong> · {SLOT_MODE_LABELS[a.booking.mode]}{" "}
-              {a.booking.location ?? a.booking.meetUrl}
+              Lịch phỏng vấn: <strong>{formatTimeRange(a.booking.startAt, a.booking.endAt)}</strong> · {SLOT_MODE_LABELS[a.booking.mode]}
+              {a.booking.location && ` · ${a.booking.location}`}
+              {a.booking.meetUrl && (
+                <>
+                  {" · "}
+                  <a className="cp-link" href={a.booking.meetUrl} target="_blank" rel="noreferrer noopener">
+                    Link Meet
+                  </a>
+                </>
+              )}
             </p>
           ) : (
             a.bookingDeadline && <p className="small muted" style={{ margin: 0 }}>Chưa đặt lịch phỏng vấn.</p>
@@ -140,7 +148,6 @@ function EvaluationsSection({
           <div className="cp-card-inner cp-stack">
             <span className="cp-eyebrow">Phiếu của tôi {mine ? "(nháp)" : ""}</span>
             <EvaluationEditor
-              key={mine?.updatedAt ?? "new"}
               applicationId={application.id}
               criteria={criteria.data}
               existing={mine}
@@ -229,7 +236,7 @@ function InterviewResultSection({
               <label htmlFor="reason">Lý do sửa kết quả đã công bố (bắt buộc)</label>
               <input id="reason" className="cp-input" value={reason} onChange={(e) => setReason(e.target.value)} />
               {fieldErrors.reason?.map((m) => (
-                <span key={m} className="xsmall" style={{ color: "var(--danger-fg)" }}>
+                <span key={m} className="cp-field-error">
                   {m}
                 </span>
               ))}

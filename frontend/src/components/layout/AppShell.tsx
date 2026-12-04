@@ -25,7 +25,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="cp-nav-wrap">
         <nav className={`cp-nav ${inStaff ? "cp-nav-staff" : ""}`} aria-label="Điều hướng chính">
           <Link href={inStaff ? "/staff" : "/"} className="cp-brand">
-            <span className="cp-brand-dot" aria-hidden="true" />
+            <BrandMark />
             ClubPass
             {inStaff && <span className="cp-brand-tag">Nhân sự</span>}
           </Link>
@@ -63,7 +63,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </>
             ) : (
               <Link href="/login" className="cp-btn cp-btn-sm">
-                Nhân sự đăng nhập
+                <span className="cp-hide-sm">Nhân sự đăng nhập</span>
+                <span className="cp-show-sm">Đăng nhập</span>
               </Link>
             )}
           </div>
@@ -73,7 +74,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="cp-main">
         <div className="container">{children}</div>
       </main>
+
+      {!inStaff && (
+        <footer className="cp-footer">
+          <div className="container">
+            <span>ClubPass · Tuyển thành viên CLB qua 2 vòng</span>
+            <span>Ứng viên không cần tài khoản · tra cứu bằng liên kết trong email</span>
+          </div>
+        </footer>
+      )}
     </>
+  );
+}
+
+/** The ClubPass mark: a glass tile with a solid core, drawn in the current text colour. */
+function BrandMark() {
+  return (
+    <svg className="cp-brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="62" rx="17" fill="currentColor" opacity="0.12" stroke="currentColor" strokeOpacity="0.35" />
+      <rect x="13" y="13" width="38" height="38" rx="12" fill="currentColor" />
+      <rect x="25" y="25" width="14" height="14" rx="4" fill="var(--bg)" />
+    </svg>
   );
 }
 
