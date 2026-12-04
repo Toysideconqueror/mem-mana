@@ -51,6 +51,22 @@ export function getStoredToken(): string | null {
   }
 }
 
+/**
+ * True when the staff JWT can no longer be used: past its `exp` (with a small margin for clock skew), or not a
+ * readable JWT at all. Only the expiry is read here; the signature is the API's job.
+ */
+export function isTokenExpired(token: string, nowMs: number = Date.now()): boolean {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return true;
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+    return typeof exp !== "number" || exp * 1000 <= nowMs + 30_000;
+  } catch {
+    return true;
+  }
+}
+
 export function setStoredToken(token: string | null): void {
   try {
     if (token) {
