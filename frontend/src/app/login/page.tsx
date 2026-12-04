@@ -10,6 +10,7 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 const GOOGLE_CONFIGURED = GOOGLE_CLIENT_ID.endsWith(".apps.googleusercontent.com") && !GOOGLE_CLIENT_ID.startsWith("REPLACE");
 /** Only for local development and demos against an API running in Development (POST /api/dev/login). */
 const DEV_LOGIN = process.env.NEXT_PUBLIC_ENABLE_DEV_LOGIN === "true";
+const SIGN_IN_TIMEOUT_MS = 60_000;
 
 interface GoogleId {
   initialize: (options: { client_id: string; callback: (res: { credential: string }) => void; ux_mode?: string }) => void;
@@ -44,12 +45,21 @@ export default function LoginPage() {
     async (credential: string) => {
       setBusy(true);
       setError(null);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      // Never leave the page silently waiting: a sleeping API can take up to a minute to answer.
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Máy chủ phản hồi quá lâu. Vui lòng đợi một chút rồi bấm đăng nhập lại.")),
+          SIGN_IN_TIMEOUT_MS
+        );
+      });
       try {
-        await signInWithGoogle(credential);
+        await Promise.race([signInWithGoogle(credential), timeout]);
         router.replace(nextPath());
       } catch (err) {
         setError(err);
       } finally {
+        clearTimeout(timer);
         setBusy(false);
       }
     },
@@ -105,7 +115,11 @@ export default function LoginPage() {
         {GOOGLE_CONFIGURED ? (
           <div className="cp-google" aria-busy={busy}>
             <div ref={buttonRef} />
-            {busy && <span className="xsmall muted">Đang đăng nhập...</span>}
+            {busy && (
+              <span className="small" role="status">
+                Đang đăng nhập… lần đầu có thể mất đến 1 phút.
+              </span>
+            )}
           </div>
         ) : (
           <InfoAlert>

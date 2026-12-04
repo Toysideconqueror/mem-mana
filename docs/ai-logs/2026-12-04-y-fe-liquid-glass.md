@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Member:** Thiên Ý
-- **Branch / PR:** `feat/y-fe-liquid-glass-ui` / PR chưa mở (chờ Thiên Ý test local)
+- **Branch / PR:** `feat/y-fe-liquid-glass-ui` / PR #43 (merged); follow-up `feat/y-fe-eval-form-key` (evaluation form key fix from the PR 43 review)
 - **Task Reference:** Stage B (frontend Next.js) in `docs/requirements/ke-hoach-nhom-chot.md`; based on `main` (staff keep Google sign-in: PR #42 was closed on purpose)
 - **AI Tool & Model:** Claude Code
 
@@ -30,11 +30,21 @@ Bugs fixed:
   next field down; they now size to their content.
 - Missing favicon (404 on every page): added `app/icon.svg` (the ClubPass mark).
 - Interviewer evaluation: "Lưu nháp" remounted the editor (key on `updatedAt`), so the "Đã lưu nháp" message vanished.
+  The editor is now keyed on the application id (review of PR 43), so moving from one application to another still
+  resets the scores and comment.
 - `/status`: opening the email link while `/status` was already open only changed the hash and the token was ignored.
 - Round 1 list linked to applications without `?club=`, so the sidebar lost the active club.
 - Criteria row put its error box inside a flex row; Meet link on the application page was raw text, now a link.
 - Round 1 publish hint now counts results that are ready to publish (publishing is incremental).
 - Home page: club list had no loading or empty state.
+- Google sign-in (follow-up after Thiên Ý reported the page "freezing" after picking the account): the wait for
+  `/api/auth/google` now has a 60 s limit and a visible "Đang đăng nhập…" status, so a slow or sleeping API ends in an
+  error message instead of a silent page. Checked on production: API answers at once, CORS allows the Vercel origin and
+  the web uses the right Client ID, and other members sign in fine, so the remaining cause is likely the browser
+  (pop-ups, third-party sign-in or an extension blocking Google's reply).
+- Stored session on sign-in (Thiên Ý suspected the token saved at the first admin sign-in): Google and dev sign-in now
+  clear the stored JWT and cached profile first and never send an old JWT, and a failed sign-in no longer fires the
+  "session expired" event. The production API itself answers a stale token with a clean 401 (checked with curl).
 
 ## 3. Files Created / Modified
 - `frontend/src/app/globals.css` — new liquid glass design system (tokens, glass surfaces, grayscale states, layout fixes)
@@ -60,5 +70,5 @@ Screenshots of every page (dark, light, 1366 px and 390 px) were reviewed by han
 
 ## 5. Human Review & Manual Corrections
 - Thiên Ý: keep Google sign-in (the 5 prepared accounts of PR #42 are not wanted), so the work was moved onto `main`.
-- Pending: Thiên Ý tests the UI locally before any PR is opened.
+- Thiên Ý tested locally and asked for the PR (#43, merged).
 - After Thiên Ý's screenshot of the old submit screen (green box above a still-open form): the form is now replaced by a confirmation card with next steps, 'Đến trang tra cứu' and 'Nộp hồ sơ khác', scrolled into view. E2E re-run: 1 passed.

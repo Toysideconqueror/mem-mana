@@ -134,20 +134,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return confirmed;
   }, []);
 
+  // Drop whatever an earlier session left in the browser before signing in again.
+  const clearStoredSession = useCallback(() => {
+    setStoredToken(null);
+    writeCachedMe(null);
+  }, []);
+
   const signInWithGoogle = useCallback(
     async (idToken: string) => {
+      clearStoredSession();
       const res = await authApi.google(idToken);
       return startSession(res.accessToken, res.me);
     },
-    [startSession]
+    [clearStoredSession, startSession]
   );
 
   const devSignIn = useCallback(
     async (email: string) => {
+      clearStoredSession();
       const res = await authApi.devLogin(email);
       return startSession(res.accessToken);
     },
-    [startSession]
+    [clearStoredSession, startSession]
   );
 
   const rolesIn = useCallback(
