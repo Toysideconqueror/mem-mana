@@ -31,14 +31,21 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   return (
     <div className="cp-admin-shell">
       <aside className="cp-sidebar" aria-label="Menu nhân sự">
-        <div style={{ padding: "0.25rem 0.5rem 0.65rem" }}>
-          <p className="cp-eyebrow">Không gian nhân sự</p>
-          <strong className="small">{me.email}</strong>
-        </div>
+        <p className="cp-side-label">Chung</p>
         {item("/staff", "Tổng quan", true)}
         {interviews && item("/staff/schedule", "Lịch phỏng vấn của tôi")}
-        {me.isSystemAdmin && item("/staff/admin", "Quản trị hệ thống")}
-        {me.clubs.map((club) => item(`/staff/clubs/${club.clubId}`, club.name))}
+        {me.isSystemAdmin && (
+          <>
+            <p className="cp-side-label">Quản trị</p>
+            {item("/staff/admin", "Quản trị hệ thống")}
+          </>
+        )}
+        {me.clubs.length > 0 && (
+          <>
+            <p className="cp-side-label">Câu lạc bộ của tôi</p>
+            {me.clubs.map((club) => item(`/staff/clubs/${club.clubId}`, club.name))}
+          </>
+        )}
       </aside>
       <section className="cp-stack">{children}</section>
     </div>

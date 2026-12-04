@@ -19,7 +19,7 @@ export default function StaffHome() {
       </div>
       {me.isSystemAdmin && (
         <InfoAlert>
-          Bạn là quản trị hệ thống: cấp quyền Quản lý CLB tại <Link href="/staff/admin">Quản trị hệ thống</Link>.
+          Bạn là quản trị hệ thống: tạo câu lạc bộ và cấp quyền Quản lý CLB tại <Link href="/staff/admin">Quản trị hệ thống</Link>.
         </InfoAlert>
       )}
       {me.clubs.length === 0 && !me.isSystemAdmin && (
