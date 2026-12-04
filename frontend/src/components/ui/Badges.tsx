@@ -36,7 +36,8 @@ export function ApplicantStatusBadge({ status }: { status: ApplicantStatus }) {
 }
 
 export function RoleBadge({ role }: { role: StaffRole }) {
-  const tone = role === "CLUB_MANAGER" ? "cp-badge-info" : role === "INTERVIEWER" ? "cp-badge-warn" : "";
+  // Roles are not states: neutral chips, the manager one outlined so it stands out.
+  const tone = role === "CLUB_MANAGER" ? "cp-badge-info" : "";
   return <span className={`cp-badge ${tone}`}>{ROLE_LABELS[role]}</span>;
 }
 

@@ -70,7 +70,8 @@ function CriterionRow({ campaignId, criterion, onChanged }: { campaignId: string
     }
   };
   return (
-    <div className="cp-card-inner cp-between" style={{ opacity: criterion.isActive ? 1 : 0.55 }}>
+    <div className="cp-card-inner cp-stack" style={{ gap: "0.6rem", opacity: criterion.isActive ? 1 : 0.55 }}>
+      <div className="cp-between">
       <span>
         <strong>{criterion.name}</strong>{" "}
         <span className="small muted">
@@ -81,6 +82,7 @@ function CriterionRow({ campaignId, criterion, onChanged }: { campaignId: string
       <button type="button" className="cp-btn cp-btn-sm" onClick={() => void toggle()}>
         {criterion.isActive ? "Tắt" : "Bật lại"}
       </button>
+      </div>
       <ErrorAlert error={error} />
     </div>
   );

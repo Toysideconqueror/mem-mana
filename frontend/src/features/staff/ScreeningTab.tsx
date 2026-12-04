@@ -10,7 +10,7 @@ import type { ApplicationSummary, RoundDecision } from "@/lib/api/types";
 import { localInputToUtcIso } from "@/lib/date-time/format";
 
 /** T10 internal round-1 decisions (manager, recruiter) and T11 publish with a booking deadline (manager). */
-export function ScreeningTab({ campaignId, isManager }: { campaignId: string; isManager: boolean }) {
+export function ScreeningTab({ campaignId, clubId, isManager }: { campaignId: string; clubId: string; isManager: boolean }) {
   const list = useApiQuery(`campaign:${campaignId}:applications:`, () => staffApi.applications(campaignId));
   const [deadline, setDeadline] = useState("");
   const [error, setError] = useState<unknown>(null);
@@ -37,6 +37,8 @@ export function ScreeningTab({ campaignId, isManager }: { campaignId: string; is
   };
 
   const undecided = list.data?.filter((a) => !a.screeningDecision || a.screeningDecision === "PENDING").length ?? 0;
+  // Publishing is incremental: only decided, not yet published results go out.
+  const ready = list.data?.filter((a) => a.screeningDecision && a.screeningDecision !== "PENDING" && !a.screeningPublished).length ?? 0;
 
   return (
     <div className="cp-stack">
@@ -51,18 +53,29 @@ export function ScreeningTab({ campaignId, isManager }: { campaignId: string; is
           <button type="button" className="cp-btn cp-btn-primary cp-btn-sm" onClick={() => void publish()}>
             Công bố vòng 1
           </button>
-          <span className="xsmall muted">{undecided > 0 ? `Còn ${undecided} hồ sơ chưa có kết quả.` : "Mọi hồ sơ đã có kết quả."}</span>
+          <span className="xsmall muted">
+            {ready > 0 ? `${ready} kết quả sẵn sàng công bố.` : "Chưa có kết quả mới để công bố."}
+            {undecided > 0 ? ` Còn ${undecided} hồ sơ chưa có kết quả.` : ""}
+          </span>
         </div>
       )}
       {list.data?.length === 0 && <EmptyState>Chưa có hồ sơ.</EmptyState>}
       {list.data?.map((application) => (
-        <ScreeningRow key={application.id} application={application} onSaved={list.reload} />
+        <ScreeningRow key={application.id} application={application} clubId={clubId} onSaved={list.reload} />
       ))}
     </div>
   );
 }
 
-function ScreeningRow({ application, onSaved }: { application: ApplicationSummary; onSaved: () => Promise<void> }) {
+function ScreeningRow({
+  application,
+  clubId,
+  onSaved,
+}: {
+  application: ApplicationSummary;
+  clubId: string;
+  onSaved: () => Promise<void>;
+}) {
   const [decision, setDecision] = useState<RoundDecision>(application.screeningDecision ?? "PENDING");
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,12 +101,12 @@ function ScreeningRow({ application, onSaved }: { application: ApplicationSummar
     <div className="cp-card cp-stack" style={{ gap: "0.6rem" }}>
       <div className="cp-between">
         <span>
-          <Link href={`/staff/applications/${application.id}`}>
+          <Link href={`/staff/applications/${application.id}?club=${clubId}`}>
             <strong>{application.fullName}</strong>
           </Link>{" "}
           <span className="small muted">
             {application.studentId} · {application.major} · {application.semester} ·{" "}
-            <a href={application.facebookUrl} target="_blank" rel="noreferrer noopener">
+            <a className="cp-link" href={application.facebookUrl} target="_blank" rel="noreferrer noopener">
               Facebook
             </a>
           </span>

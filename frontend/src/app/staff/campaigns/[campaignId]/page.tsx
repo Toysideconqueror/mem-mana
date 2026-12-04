@@ -79,7 +79,7 @@ function CampaignWorkspace() {
         <OverviewTab campaign={campaign.data} isManager={isManager} onChanged={campaign.reload} />
       )}
       {activeTab === "applications" && <ApplicationsTab campaignId={campaignId} clubId={clubId} />}
-      {activeTab === "screening" && <ScreeningTab campaignId={campaignId} isManager={isManager} />}
+      {activeTab === "screening" && <ScreeningTab campaignId={campaignId} clubId={clubId} isManager={isManager} />}
       {activeTab === "slots" && <SlotsTab campaignId={campaignId} clubId={clubId} isManager={isManager} />}
       {activeTab === "criteria" && <CriteriaTab campaignId={campaignId} clubId={clubId} isManager={isManager} />}
       {activeTab === "round2" && <RoundTwoTab campaignId={campaignId} clubId={clubId} isManager={isManager} />}

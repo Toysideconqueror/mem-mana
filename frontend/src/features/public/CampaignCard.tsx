@@ -11,12 +11,12 @@ export function CampaignCard({ campaign }: { campaign: PublicCampaign }) {
           {campaign.isAcceptingApplications ? "Đang nhận hồ sơ" : "Chưa / hết hạn nhận hồ sơ"}
         </span>
       </div>
-      <h2 style={{ margin: 0, fontSize: "1.2rem" }}>{campaign.title}</h2>
+      <h3 style={{ margin: 0, fontSize: "1.25rem" }}>{campaign.title}</h3>
       {campaign.description && <p className="muted small" style={{ margin: 0 }}>{campaign.description}</p>}
-      <p className="small muted" style={{ margin: 0 }}>
-        Nhận hồ sơ: {formatDateTime(campaign.openAt)} → {formatDateTime(campaign.closeAt)}
+      <p className="small" style={{ margin: 0 }}>
+        <span className="muted">Nhận hồ sơ</span> {formatDateTime(campaign.openAt)} → {formatDateTime(campaign.closeAt)}
       </p>
-      <div className="cp-row">
+      <div className="cp-row" style={{ marginTop: "auto" }}>
         <Link href={`/campaigns/${campaign.id}`} className="cp-btn cp-btn-primary cp-btn-sm">
           Xem & ứng tuyển
         </Link>

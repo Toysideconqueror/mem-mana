@@ -5,7 +5,7 @@ export function ErrorAlert({ error, fallback }: { error: unknown; fallback?: str
   if (error === undefined || error === null) return null;
   return (
     <div role="alert" className="cp-alert cp-alert-danger">
-      {errorText(error, fallback)}
+      <div>{errorText(error, fallback)}</div>
     </div>
   );
 }
@@ -13,15 +13,19 @@ export function ErrorAlert({ error, fallback }: { error: unknown; fallback?: str
 export function SuccessAlert({ children }: { children: React.ReactNode }) {
   return (
     <div role="status" className="cp-alert cp-alert-ok">
-      {children}
+      <div>{children}</div>
     </div>
   );
 }
 
 export function InfoAlert({ children }: { children: React.ReactNode }) {
-  return <div className="cp-alert cp-alert-info">{children}</div>;
+  return (
+    <div className="cp-alert cp-alert-info">
+      <div>{children}</div>
+    </div>
+  );
 }
 
 export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <p className="muted small" style={{ margin: 0 }}>{children}</p>;
+  return <p className="cp-empty">{children}</p>;
 }

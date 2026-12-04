@@ -18,7 +18,7 @@ export function Field({
       {children}
       {hint && !error?.length && <span className="xsmall muted">{hint}</span>}
       {error?.map((message) => (
-        <span key={message} className="xsmall" style={{ color: "var(--danger-fg)" }}>
+        <span key={message} className="cp-field-error">
           {message}
         </span>
       ))}

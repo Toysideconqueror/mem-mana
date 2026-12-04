@@ -31,8 +31,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#070709" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f6f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#050506" },
+    { media: "(prefers-color-scheme: light)", color: "#ececee" },
   ],
 };
 
@@ -50,6 +50,11 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <div className="cp-backdrop" aria-hidden="true">
+          <span className="cp-blob cp-blob-1" />
+          <span className="cp-blob cp-blob-2" />
+          <span className="cp-blob cp-blob-3" />
+        </div>
         <AuthProvider>
           <AppShell>{children}</AppShell>
         </AuthProvider>

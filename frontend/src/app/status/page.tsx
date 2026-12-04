@@ -53,6 +53,15 @@ export default function StatusPage() {
   useEffect(() => {
     setToken(takeTokenFromUrl());
     setReady(true);
+    // Opening the email link while this page is already open only changes the hash: no reload, so listen for it.
+    const onHash = () => {
+      if (window.location.hash.includes("t=")) {
+        setError(null);
+        setToken(takeTokenFromUrl());
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   const load = useCallback(async () => {
@@ -88,10 +97,12 @@ export default function StatusPage() {
 
   if (!token) {
     return (
-      <div className="cp-stack" style={{ maxWidth: 640 }}>
+      <div className="cp-stack" style={{ maxWidth: 640, margin: "0 auto", width: "100%" }}>
         <div>
           <p className="cp-eyebrow">Tra cứu hồ sơ</p>
-          <h1 style={{ margin: "0.25rem 0" }}>Mở bằng liên kết trong email</h1>
+          <h1 style={{ margin: "0.4rem 0", fontSize: "clamp(1.6rem, 3vw, 2.2rem)", letterSpacing: "-0.035em" }}>
+            Mở bằng liên kết trong email
+          </h1>
           <p className="muted">
             ClubPass không dùng tài khoản cho ứng viên. Hãy bấm liên kết tra cứu trong email xác nhận nộp hồ sơ, hoặc
             dán liên kết đó vào đây.
@@ -159,7 +170,9 @@ export default function StatusPage() {
         <InfoAlert>Cảm ơn bạn đã ứng tuyển. Rất tiếc hồ sơ chưa phù hợp ở đợt này, hẹn gặp lại ở các đợt sau.</InfoAlert>
       )}
       {application.status === "ACCEPTED" && (
-        <div className="cp-alert cp-alert-ok">Chúc mừng! Bạn đã trúng tuyển. CLB sẽ liên hệ về các bước tiếp theo.</div>
+        <div className="cp-alert cp-alert-ok">
+          <div>Chúc mừng! Bạn đã trúng tuyển. CLB sẽ liên hệ về các bước tiếp theo.</div>
+        </div>
       )}
       {application.status === "REJECTED" && (
         <InfoAlert>Cảm ơn bạn đã tham gia phỏng vấn. Rất tiếc bạn chưa phù hợp ở đợt này.</InfoAlert>
@@ -167,7 +180,7 @@ export default function StatusPage() {
 
       {booking && (
         <section className="cp-card cp-stack">
-          <h2 style={{ margin: 0, fontSize: "1.15rem" }}>Lịch phỏng vấn của bạn</h2>
+          <h2 className="cp-card-title">Lịch phỏng vấn của bạn</h2>
           <p style={{ margin: 0 }}>
             <strong>{formatTimeRange(booking.startAt, booking.endAt)}</strong>
           </p>

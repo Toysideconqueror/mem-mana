@@ -62,10 +62,14 @@ export default function LoginPage() {
       client_id: GOOGLE_CLIENT_ID,
       callback: (res) => void onCredential(res.credential),
     });
+    // Google's own black pill button keeps the page strictly black & white.
     window.google.accounts.id.renderButton(buttonRef.current, {
-      theme: "outline",
+      theme: "filled_black",
       size: "large",
+      shape: "pill",
       text: "signin_with",
+      logo_alignment: "left",
+      width: 300,
       locale: "vi",
     });
   }, [scriptReady, onCredential]);
@@ -85,25 +89,32 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="cp-stack" style={{ maxWidth: 520, margin: "1rem auto" }}>
+    <div className="cp-stack" style={{ maxWidth: 480, width: "100%", margin: "1.5rem auto 0" }}>
       {GOOGLE_CONFIGURED && (
         <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setScriptReady(true)} />
       )}
-      <div className="cp-card cp-stack">
-        <p className="cp-eyebrow">Dành cho nhân sự CLB</p>
-        <h1 style={{ margin: 0 }}>Đăng nhập bằng Google</h1>
-        <p className="muted small" style={{ margin: 0 }}>
-          Chỉ Gmail đã được cấp quyền (Quản lý CLB, Ban tuyển, Người phỏng vấn) mới đăng nhập được. Ứng viên không cần
-          đăng nhập: hãy dùng liên kết tra cứu trong email.
-        </p>
+      <div className="cp-card cp-stack" style={{ gap: "1.15rem", padding: "1.9rem" }}>
+        <div className="cp-stack" style={{ gap: "0.5rem" }}>
+          <p className="cp-eyebrow">Dành cho nhân sự CLB</p>
+          <h1 style={{ margin: 0, fontSize: "clamp(1.6rem, 3vw, 2.1rem)", letterSpacing: "-0.035em" }}>Đăng nhập</h1>
+          <p className="muted small" style={{ margin: 0 }}>
+            Dùng Gmail đã được cấp quyền (Quản trị, Quản lý CLB, Ban tuyển, Người phỏng vấn).
+          </p>
+        </div>
         <ErrorAlert error={error} />
         {GOOGLE_CONFIGURED ? (
-          <div ref={buttonRef} aria-busy={busy} />
+          <div className="cp-google" aria-busy={busy}>
+            <div ref={buttonRef} />
+            {busy && <span className="xsmall muted">Đang đăng nhập...</span>}
+          </div>
         ) : (
           <InfoAlert>
             Chưa cấu hình Google Client ID (biến NEXT_PUBLIC_GOOGLE_CLIENT_ID), nên nút đăng nhập Google chưa hiển thị.
           </InfoAlert>
         )}
+        <p className="xsmall muted" style={{ margin: 0, paddingTop: "0.9rem", borderTop: "1px solid var(--border)" }}>
+          Ứng viên không cần đăng nhập: hãy dùng liên kết tra cứu trong email xác nhận nộp hồ sơ.
+        </p>
       </div>
 
       {DEV_LOGIN && (
