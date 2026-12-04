@@ -1627,3 +1627,14 @@ input[type="radio"] {
   font-size: 1.02rem;
   letter-spacing: -0.01em;
 }
+
+/* Browser autofill paints inputs light blue; keep them in the grayscale glass look. */
+.cp-input:-webkit-autofill,
+.cp-input:-webkit-autofill:hover,
+.cp-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--fg);
+  caret-color: var(--fg);
+  -webkit-box-shadow: 0 0 0 100px var(--solid) inset;
+  box-shadow: 0 0 0 100px var(--solid) inset;
+  transition: background-color 9999s ease-out 0s;
+}
