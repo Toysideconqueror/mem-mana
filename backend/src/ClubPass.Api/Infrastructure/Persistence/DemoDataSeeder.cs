@@ -15,19 +15,17 @@ public static class DemoDataSeeder
     public static readonly Guid CodingClubId = Guid.Parse("11111111-1111-1111-1111-111111111102");
     public static readonly Guid OpenCampaignId = Guid.Parse("22222222-2222-2222-2222-222222222201");
 
+    public const string MediaClubSlug = "clb-truyen-thong";
+
     public static async Task SeedAsync(AppDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        await AddClubIfMissingAsync(db, MediaClubId, "clb-truyen-thong", "CLB Truyền thông",
-            "Câu lạc bộ truyền thông và sáng tạo nội dung.", now, cancellationToken);
-        await AddClubIfMissingAsync(db, CodingClubId, "clb-lap-trinh", "CLB Lập trình",
-            "Câu lạc bộ lập trình và phát triển phần mềm.", now, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        await SeedClubsAsync(db, timeProvider, cancellationToken);
 
         if (!await db.RecruitmentCampaigns.AnyAsync(campaign => campaign.Id == OpenCampaignId, cancellationToken))
         {
-            var mediaClubId = await db.Clubs.Where(club => club.Slug == "clb-truyen-thong")
+            var mediaClubId = await db.Clubs.Where(club => club.Slug == MediaClubSlug)
                 .Select(club => club.Id).SingleAsync(cancellationToken);
 
             // One published campaign open from yesterday for 60 days, with both rounds.
@@ -50,6 +48,17 @@ public static class DemoDataSeeder
             });
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>Only the two demo clubs (no campaign). Also used by <c>StaffAccountSeeder</c>.</summary>
+    public static async Task SeedClubsAsync(AppDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await AddClubIfMissingAsync(db, MediaClubId, MediaClubSlug, "CLB Truyền thông",
+            "Câu lạc bộ truyền thông và sáng tạo nội dung.", now, cancellationToken);
+        await AddClubIfMissingAsync(db, CodingClubId, "clb-lap-trinh", "CLB Lập trình",
+            "Câu lạc bộ lập trình và phát triển phần mềm.", now, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task AddClubIfMissingAsync(AppDbContext db, Guid id, string slug, string name,

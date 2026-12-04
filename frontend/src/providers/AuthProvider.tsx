@@ -24,7 +24,8 @@ interface AuthContextValue {
   isLoading: boolean;
   theme: "dark" | "light";
   toggleTheme: () => void;
-  signInWithGoogle: (idToken: string) => Promise<Me>;
+  /** Prepared staff account: user name + password. */
+  signIn: (username: string, password: string) => Promise<Me>;
   devSignIn: (email: string) => Promise<Me>;
   logout: () => void;
   refreshMe: () => Promise<void>;
@@ -134,9 +135,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return confirmed;
   }, []);
 
-  const signInWithGoogle = useCallback(
-    async (idToken: string) => {
-      const res = await authApi.google(idToken);
+  const signIn = useCallback(
+    async (username: string, password: string) => {
+      const res = await authApi.login(username, password);
       return startSession(res.accessToken, res.me);
     },
     [startSession]
@@ -165,13 +166,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       theme,
       toggleTheme,
-      signInWithGoogle,
+      signIn,
       devSignIn,
       logout: signOutLocally,
       refreshMe,
       rolesIn,
     }),
-    [me, isLoading, theme, toggleTheme, signInWithGoogle, devSignIn, signOutLocally, refreshMe, rolesIn]
+    [me, isLoading, theme, toggleTheme, signIn, devSignIn, signOutLocally, refreshMe, rolesIn]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

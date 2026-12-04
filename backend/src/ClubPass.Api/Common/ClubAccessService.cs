@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ClubPass.Api.Features.Staff;
 using ClubPass.Api.Features.StaffPermissions;
 using ClubPass.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ public sealed class ClubAccessService(IHttpContextAccessor httpContextAccessor, 
     private readonly HashSet<string> _systemAdmins = (configuration["Auth:SystemAdminEmails"] ?? string.Empty)
         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(EmailAddress.Normalize)
+        .Concat(StaffAccountSeeder.IsEnabled(configuration) ? [StaffAccountSeeder.AdminEmail] : [])
         .ToHashSet();
 
     /// <summary>Normalized email of the signed-in staff member; 401 when not signed in.</summary>

@@ -95,12 +95,21 @@ builder.Services.AddScoped<CampaignService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
-// Staff accounts (ASP.NET Core Identity, no passwords: Google Sign-In links an external login in T5).
+// Staff accounts (ASP.NET Core Identity). The prepared accounts (StaffAccountSeeder) sign in with user name +
+// password; Google Sign-In (T5) links an external login and has no password.
 builder.Services
     .AddIdentityCore<StaffUser>(options =>
     {
         options.User.RequireUniqueEmail = true;
-        options.User.AllowedUserNameCharacters = string.Empty; // user name = Gmail address, any valid character
+        options.User.AllowedUserNameCharacters = string.Empty; // any valid character (Google accounts use the Gmail)
+        options.Password.RequiredLength = StaffAccountSeeder.MinPasswordLength;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.Lockout.AllowedForNewUsers = true;
     })
     .AddEntityFrameworkStores<AppDbContext>();
 
@@ -226,10 +235,12 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken cancellationToke
     .ExcludeFromDescription();
 
 // Migrations are never applied on startup in production: review them, then run `dotnet ef database update`.
-// Demo data is not in any migration: it is added on startup only when Seed:DemoData is true.
+// Demo data is not in any migration: it is added on startup only when Seed:DemoData is true, and the five
+// prepared staff accounts only when Seed:StaffAccounts is true (password from env Seed__StaffPassword).
 var autoMigrate = app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Database:AutoMigrate");
 var seedDemoData = app.Configuration.GetValue<bool>("Seed:DemoData");
-if (autoMigrate || seedDemoData)
+var seedStaffAccounts = StaffAccountSeeder.IsEnabled(app.Configuration);
+if (autoMigrate || seedDemoData || seedStaffAccounts)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -241,6 +252,11 @@ if (autoMigrate || seedDemoData)
     if (seedDemoData)
     {
         await DemoDataSeeder.SeedAsync(db, TimeProvider.System);
+    }
+
+    if (seedStaffAccounts)
+    {
+        await StaffAccountSeeder.SeedAsync(scope.ServiceProvider);
     }
 }
 

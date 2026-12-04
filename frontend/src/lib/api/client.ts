@@ -176,7 +176,7 @@ export const applicantApi = {
 };
 
 export const authApi = {
-  google: (idToken: string) => post<S["SignInResponse"]>("/api/auth/google", { idToken }),
+  login: (username: string, password: string) => post<S["SignInResponse"]>("/api/auth/login", { username, password }),
   devLogin: (email: string) => post<S["DevLoginResponse"]>("/api/dev/login", { email }),
   me: (token?: string) => request<S["MeResponse"]>("/api/me", { token }),
   schedule: () => get<S["ScheduleItemResponse"][]>("/api/me/schedule"),

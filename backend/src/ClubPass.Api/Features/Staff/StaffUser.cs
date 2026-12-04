@@ -5,9 +5,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace ClubPass.Api.Features.Staff;
 
 /// <summary>
-/// A club staff account (ASP.NET Core Identity). Applicants never get one. Staff have no password:
-/// they sign in with Google (T5), linked through AspNetUserLogins. Having an account grants nothing:
-/// rights come from SYSTEM_ADMIN configuration and ClubUserPermission (T4).
+/// A club staff account (ASP.NET Core Identity). Applicants never get one. The prepared accounts
+/// (<see cref="StaffAccountSeeder"/>) sign in with user name + password; a Google Sign-In account (T5) is
+/// linked through AspNetUserLogins and has no password. Having an account grants nothing: rights come from
+/// SYSTEM_ADMIN configuration and ClubUserPermission (T4).
 /// </summary>
 public sealed class StaffUser : IdentityUser<Guid>
 {

@@ -44,7 +44,8 @@
    - **No hard deletes (`Remove()`)** on business tables (`Application`, `RoundResult`, `InterviewSlot`, `InterviewAssignment`, `InterviewBooking`, `InterviewEvaluation`, `EvaluationDetail`). Cancel slots/assignments via status update (`CANCELLED`).
    - **Never hand-edit `AppDbContextModelSnapshot.cs`:** If it conflicts, delete your local migration, rebase onto `main`, and re-run `dotnet ef migrations add`.
    - **Never delete or modify a migration already applied to Neon;** always create a forward migration.
-4. **Google Sign-In & Instant Permission Revocation (`T3, T4, T5`):**
+4. **Staff Sign-In & Instant Permission Revocation (`T3, T4, T5`):**
+   - **Since 2026-12-04 (Thiên Ý's decision):** the web app signs staff in with 5 prepared accounts (`POST /api/auth/login {username, password}`), created on startup by `StaffAccountSeeder` when `Seed:StaffAccounts=true` with the password from env `Seed__StaffPassword` (never committed, never in a migration). Rights are still read from `ClubUserPermission` / SYSTEM_ADMIN on every sign-in and request. The Google flow below stays in the API but is not used by the web app.
    - Frontend uses Google Identity Services with scopes `openid email profile` only and posts `{ idToken }` to `POST /api/auth/google`.
    - Backend verifies the token signature via `Google.Apis.Auth` (audience `Google:ClientId` / env `Google__ClientId`), normalizes email, checks active DB permissions (`ClubUserPermission` `ACTIVE` or `Auth:SystemAdminEmails`), and issues a short-lived JWT carrying caller identity only.
    - Every staff request MUST re-query live DB permissions via `ClubAccessService` — never trust `email`, `role`, or `clubId` from FE payloads or static JWT claims. Revoking a permission takes effect on the very next request.
