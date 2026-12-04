@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACCESS_TOKEN_HEADER, ApiError, applicantApi, request, setStoredToken, UNAUTHORIZED_EVENT } from "@/lib/api/client";
+import { ACCESS_TOKEN_HEADER, ApiError, applicantApi, authApi, request, setStoredToken, UNAUTHORIZED_EVENT } from "@/lib/api/client";
 import { errorText } from "@/lib/labels";
 
 function mockFetch(status: number, body?: unknown) {
@@ -54,6 +54,20 @@ describe("API client", () => {
     await applicantApi.me("bad").catch(() => undefined);
 
     expect(listener).toHaveBeenCalledTimes(1);
+    window.removeEventListener(UNAUTHORIZED_EVENT, listener);
+  });
+
+  it("signs in without an old stored JWT, and a failed sign-in is not an expired session", async () => {
+    setStoredToken("old-jwt");
+    const listener = vi.fn();
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
+    const fetchMock = mockFetch(401, { code: "GOOGLE_TOKEN_INVALID", message: "x" });
+
+    await authApi.google("id-token").catch(() => undefined);
+
+    const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>;
+    expect(headers.Authorization).toBeUndefined();
+    expect(listener).not.toHaveBeenCalled();
     window.removeEventListener(UNAUTHORIZED_EVENT, listener);
   });
 

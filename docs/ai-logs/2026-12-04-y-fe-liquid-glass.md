@@ -42,6 +42,9 @@ Bugs fixed:
   error message instead of a silent page. Checked on production: API answers at once, CORS allows the Vercel origin and
   the web uses the right Client ID, and other members sign in fine, so the remaining cause is likely the browser
   (pop-ups, third-party sign-in or an extension blocking Google's reply).
+- Stored session on sign-in (Thiên Ý suspected the token saved at the first admin sign-in): Google and dev sign-in now
+  clear the stored JWT and cached profile first and never send an old JWT, and a failed sign-in no longer fires the
+  "session expired" event. The production API itself answers a stale token with a clean 401 (checked with curl).
 
 ## 3. Files Created / Modified
 - `frontend/src/app/globals.css` — new liquid glass design system (tokens, glass surfaces, grayscale states, layout fixes)

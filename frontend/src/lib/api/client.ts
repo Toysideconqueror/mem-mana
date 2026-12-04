@@ -118,7 +118,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   if (!response.ok) {
     const error = await readError(response);
-    if (response.status === 401 && !options.accessToken && typeof window !== "undefined") {
+    // A sign-in call (token: null) that fails is not an expired session.
+    if (response.status === 401 && !options.accessToken && options.token !== null && typeof window !== "undefined") {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
     throw error;
@@ -176,8 +177,11 @@ export const applicantApi = {
 };
 
 export const authApi = {
-  google: (idToken: string) => post<S["SignInResponse"]>("/api/auth/google", { idToken }),
-  devLogin: (email: string) => post<S["DevLoginResponse"]>("/api/dev/login", { email }),
+  // Sign-in never sends an old stored JWT along.
+  google: (idToken: string) =>
+    request<S["SignInResponse"]>("/api/auth/google", { method: "POST", body: { idToken }, token: null }),
+  devLogin: (email: string) =>
+    request<S["DevLoginResponse"]>("/api/dev/login", { method: "POST", body: { email }, token: null }),
   me: (token?: string) => request<S["MeResponse"]>("/api/me", { token }),
   schedule: () => get<S["ScheduleItemResponse"][]>("/api/me/schedule"),
 };
