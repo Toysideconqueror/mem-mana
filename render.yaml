@@ -36,7 +36,9 @@ services:
       - key: Seed__StaffAccounts
         value: "true" # the 5 prepared staff accounts (admin, quanly, bantuyen, phongvan1, phongvan2), created on startup
       - key: Seed__StaffPassword
-        sync: false # SECRET, >= 8 characters: password of the 5 prepared accounts; change it + restart to rotate
+        sync: false # SECRET, >= 8 characters: shared password of quanly, bantuyen, phongvan1, phongvan2; change + redeploy to rotate
+      - key: Seed__StaffPasswords__admin
+        sync: false # SECRET, >= 8 characters: admin's own password (SYSTEM_ADMIN), different from the shared one
       - key: Google__ClientId
         sync: false # optional: Google Sign-In API (T5) is no longer used by the web app; may stay empty
       - key: Email__Provider

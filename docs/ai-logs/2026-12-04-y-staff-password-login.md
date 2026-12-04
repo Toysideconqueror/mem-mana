@@ -15,8 +15,9 @@ bằng id và pass." Staff no longer sign in with Google on the web app; 5 prepa
   (INTERVIEWER), all on "CLB Truyền thông". Emails `<name>@clubpass.local` are only identifiers for the existing
   email-keyed permission model (`ClubUserPermission`, JWT email claim); no email is ever sent to staff.
 - **Not in migrations, no secret in the repo:** `StaffAccountSeeder` runs on startup only when
-  `Seed:StaffAccounts=true` and takes the password from env `Seed__StaffPassword` (≥ 8 chars, startup fails
-  clearly otherwise). It only adds the demo clubs (no campaign). Idempotent: accounts created once, each role
+  `Seed:StaffAccounts=true`. Passwords from env only: `Seed__StaffPasswords__<user name>` for one account
+  (recommended for `admin`, so a club staff password never gives SYSTEM_ADMIN), otherwise the shared
+  `Seed__StaffPassword` (≥ 8 chars each, startup fails clearly otherwise). It only adds the demo clubs (no campaign). Idempotent: accounts created once, each role
   granted once (a role a manager revoked is not re-granted on restart); a new password env + restart rotates it.
 - **`admin` is SYSTEM_ADMIN while seeding is on** (`ClubAccessService`), so `Auth__SystemAdminEmails` cannot be
   misconfigured for it.
@@ -40,7 +41,7 @@ bằng id và pass." Staff no longer sign in with Google on the web app; 5 prepa
 ```bash
 cd backend && dotnet build ClubPass.sln -c Release            # Build succeeded
 CLUBPASS_TEST_POSTGRES='Host=localhost;Port=5432;Username=postgres;Password=postgres' dotnet test ClubPass.sln --no-build -c Release
-# Passed! - Failed: 0, Passed: 340
+# Passed! - Failed: 0, Passed: 341
 dotnet ef migrations has-pending-model-changes --project src/ClubPass.Api --no-build --configuration Release
 # No changes have been made to the model since the last migration.
 cd frontend && pnpm lint && pnpm test && pnpm build             # clean · 16 passed · build OK
@@ -50,6 +51,9 @@ Browser check: wrong password shows "Sai tên đăng nhập hoặc mật khẩu.
 with the right menus.
 
 ## 5. Human Review & Manual Corrections
+- Review on the PR: one shared password let any staff member sign in as `admin` → added per-account passwords
+  (`Seed__StaffPasswords__admin`); fixed a doubled `<summary>` on the login endpoint. Accepted for the demo and
+  documented: public user names allow a 5-minute lockout of any account, and 423 shows the account exists.
 - The test host for seeding runs in Development so the throwaway database is migrated before seeding
   (production never migrates on startup; the Neon schema is applied by hand).
 - No schema change: Identity's `PasswordHash` and lockout columns already exist.

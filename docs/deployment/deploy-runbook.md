@@ -40,7 +40,8 @@ Never delete or edit a migration that has run on Neon: change the schema with a 
    - `ConnectionStrings__DefaultConnection` = the Neon string from step 1.
    - `Cors__AllowedOrigins` = `http://localhost:3000` for now (updated in step 4).
    - `Auth__SystemAdminEmails` = Gmail address(es) of the system admin, comma-separated.
-   - `Seed__StaffPassword` = password (≥ 8 characters) of the 5 prepared staff accounts `admin`, `quanly`, `bantuyen`, `phongvan1`, `phongvan2`. They are created on startup (`Seed__StaffAccounts=true` in `render.yaml`) together with the club "CLB Truyền thông": `admin` is system admin, the others hold Club Manager / Recruiter / Interviewer there. To change the password, change this value and redeploy.
+   - `Seed__StaffPasswords__admin` = the `admin` (system admin) password, and `Seed__StaffPassword` = the shared password of `quanly`, `bantuyen`, `phongvan1`, `phongvan2` (each ≥ 8 characters; any account can get its own with `Seed__StaffPasswords__<user name>`). The 5 accounts are created on startup (`Seed__StaffAccounts=true` in `render.yaml`) together with the club "CLB Truyền thông": `admin` is system admin, the others hold Club Manager / Recruiter / Interviewer there. To change a password, change the value and redeploy.
+   - Known limits of the prepared accounts (accepted for the demo): the user names are public, so anyone can lock an account for 5 minutes by typing 5 wrong passwords, and the 423 answer shows that the account exists.
    - `Google__ClientId` = optional, may stay empty: the web app signs staff in with user name + password (`POST /api/auth/login`); only the unused `POST /api/auth/google` needs it.
    - `App__PublicWebUrl` = `http://localhost:3000` for now (updated in step 4).
    - `Email__Provider` = `Resend` to send real emails, or `Logging` to only log them (and record `EmailDelivery`).
@@ -112,7 +113,8 @@ Optional env: `E2E_DEMO_PASSWORD` (seeded demo password), `E2E_INTERVIEWER_ID` (
 | Render | `Auth__SystemAdminEmails` | system admin Gmail(s), comma-separated |
 | Render | `Swagger__Enabled` | `true` |
 | Render | `Seed__DemoData` | `false` (`true` only for demo data) |
-| Render | `Seed__StaffAccounts` / `Seed__StaffPassword` | `true` (in `render.yaml`) / password of the 5 prepared staff accounts (secret, ≥ 8 characters) |
+| Render | `Seed__StaffAccounts` | `true` (in `render.yaml`) |
+| Render | `Seed__StaffPasswords__admin` / `Seed__StaffPassword` | admin's own password / shared password of the 4 club staff accounts (secrets, ≥ 8 characters) |
 | Render | `Google__ClientId` | optional (unused by the web app) |
 | Render | `App__PublicWebUrl` | `https://<your-vercel-app>.vercel.app` (applicant status link in emails) |
 | Render | `Email__Provider` | `Resend` (real emails) or `Logging` |
@@ -151,5 +153,5 @@ Render's free plan sleeps after ~15 minutes idle and the first request then take
 - **CORS error in the browser** → `Cors__AllowedOrigins` does not exactly match the Vercel origin (scheme + host, no path).
 - **Web calls `localhost`** → `NEXT_PUBLIC_API_URL` was not set at build time; set it and redeploy.
 - **No email arrives** → Render logs show `Email:Provider is Resend but …` (missing key or sender), or `GET /api/clubs/{clubId}/email-deliveries` lists the email as `FAILED` with Resend's error (often a sender outside the verified domain). Fix the setting, then retry it (`POST /api/email-deliveries/{id}/retry`, CLUB_MANAGER).
-- **Render deploy fails at start, `Seed:StaffAccounts is true but Seed:StaffPassword is missing…`** → set `Seed__StaffPassword` (≥ 8 characters).
+- **Render deploy fails at start, `Seed:StaffAccounts is true but the password of '…' is missing…`** → set `Seed__StaffPassword` and `Seed__StaffPasswords__admin` (≥ 8 characters).
 - **Staff sign-in: 401 `INVALID_CREDENTIALS`** → wrong user name or password (user names: `admin`, `quanly`, `bantuyen`, `phongvan1`, `phongvan2`); **423 `ACCOUNT_LOCKED`** → 5 wrong passwords in a row, wait 5 minutes; **403 `PERMISSION_REVOKED`** → a manager revoked that account's role.

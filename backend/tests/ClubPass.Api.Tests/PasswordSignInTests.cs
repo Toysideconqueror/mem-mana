@@ -20,6 +20,7 @@ namespace ClubPass.Api.Tests;
 public class StaffSeedApiFactory : ApiFactory
 {
     public const string Password = "demo-pass-2026";
+    public const string AdminPassword = "admin-only-pass-2026";
 
     protected override bool SeedDemoData => false;
 
@@ -28,6 +29,7 @@ public class StaffSeedApiFactory : ApiFactory
         base.ConfigureWebHost(builder);
         builder.UseSetting(StaffAccountSeeder.EnabledKey, "true");
         builder.UseSetting(StaffAccountSeeder.PasswordKey, Password);
+        builder.UseSetting(StaffAccountSeeder.AccountPasswordPrefix + "admin", AdminPassword);
     }
 }
 
@@ -41,7 +43,7 @@ public sealed class PasswordSignInTests(StaffSeedApiFactory factory) : IClassFix
     [Fact]
     public async Task Admin_SignsIn_IsSystemAdmin_WithoutBeingListedInConfiguration()
     {
-        var response = await LoginAsync(" Admin ", StaffSeedApiFactory.Password);
+        var response = await LoginAsync(" Admin ", StaffSeedApiFactory.AdminPassword);
 
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -52,6 +54,13 @@ public sealed class PasswordSignInTests(StaffSeedApiFactory factory) : IClassFix
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_HasItsOwnPassword_TheSharedOneDoesNotWork()
+    {
+        await FoundationTests.AssertErrorAsync(await LoginAsync("admin", StaffSeedApiFactory.Password),
+            HttpStatusCode.Unauthorized, AuthService.InvalidCredentials);
     }
 
     [Theory]
