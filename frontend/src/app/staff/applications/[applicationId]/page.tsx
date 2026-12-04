@@ -148,6 +148,7 @@ function EvaluationsSection({
           <div className="cp-card-inner cp-stack">
             <span className="cp-eyebrow">Phiếu của tôi {mine ? "(nháp)" : ""}</span>
             <EvaluationEditor
+              key={application.id}
               applicationId={application.id}
               criteria={criteria.data}
               existing={mine}
