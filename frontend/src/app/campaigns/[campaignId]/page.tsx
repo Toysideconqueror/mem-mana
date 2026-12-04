@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Field } from "@/components/forms/Field";
 import { ErrorAlert, InfoAlert, SuccessAlert } from "@/components/ui/Feedback";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -42,6 +42,7 @@ export default function CampaignPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const formCard = useRef<HTMLElement>(null);
 
   if (campaign.error) return <ErrorAlert error={campaign.error} />;
   if (!campaign.data) return <Skeleton lines={5} />;
@@ -57,6 +58,8 @@ export default function CampaignPage() {
       setSubmittedEmail(form.email.trim());
       setForm(EMPTY);
       setConsent(false);
+      // The confirmation replaces the long form: bring its top into view instead of leaving the reader mid-page.
+      formCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       setError(err);
     } finally {
@@ -103,18 +106,37 @@ export default function CampaignPage() {
         </div>
       </section>
 
-      <section className="cp-card cp-stack">
+      <section ref={formCard} className="cp-card cp-stack" style={{ scrollMarginTop: "6.5rem" }}>
         <div className="cp-card-head">
-          <h2 className="cp-card-title">Đơn ứng tuyển</h2>
-          <span className="xsmall muted">7 trường · không cần tài khoản</span>
+          <h2 className="cp-card-title">{submittedEmail ? "Đã nộp hồ sơ" : "Đơn ứng tuyển"}</h2>
+          {!submittedEmail && <span className="xsmall muted">7 trường · không cần tài khoản</span>}
         </div>
-        {submittedEmail && (
-          <SuccessAlert>
-            Đã nhận hồ sơ! Chúng tôi vừa gửi email xác nhận kèm liên kết tra cứu tới <strong>{submittedEmail}</strong>.
-            Hãy kiểm tra cả hộp thư Spam/Quảng cáo.
-          </SuccessAlert>
-        )}
-        {!c.isAcceptingApplications ? (
+        {submittedEmail ? (
+          <>
+            <SuccessAlert>
+              Đã nhận hồ sơ! Chúng tôi vừa gửi email xác nhận kèm liên kết tra cứu tới <strong>{submittedEmail}</strong>.
+              Hãy kiểm tra cả hộp thư Spam/Quảng cáo.
+            </SuccessAlert>
+            <ol className="cp-steps" style={{ marginTop: 0, gridTemplateColumns: "1fr" }}>
+              <li>
+                <b>1</b>
+                <span>Mở email xác nhận và bấm liên kết tra cứu riêng của bạn.</span>
+              </li>
+              <li>
+                <b>2</b>
+                <span>Theo dõi kết quả vòng 1 trên trang tra cứu; nếu đạt, bạn tự chọn ca phỏng vấn tại đó.</span>
+              </li>
+            </ol>
+            <div className="cp-row">
+              <Link href="/status" className="cp-btn cp-btn-primary cp-btn-sm">
+                Đến trang tra cứu
+              </Link>
+              <button type="button" className="cp-btn cp-btn-sm" onClick={() => setSubmittedEmail(null)}>
+                Nộp hồ sơ khác
+              </button>
+            </div>
+          </>
+        ) : !c.isAcceptingApplications ? (
           <InfoAlert>Đợt tuyển hiện không trong thời gian nhận hồ sơ.</InfoAlert>
         ) : (
           <form className="cp-stack" onSubmit={(e) => void submit(e)} noValidate>
