@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Member:** Thiên Ý
-- **Branch / PR:** `feat/y-fe-liquid-glass` / PR chưa mở (chờ Thiên Ý test local)
+- **Branch / PR:** `feat/y-fe-liquid-glass-ui` / PR chưa mở (chờ Thiên Ý test local)
 - **Task Reference:** Stage B (frontend Next.js) in `docs/requirements/ke-hoach-nhom-chot.md`; based on `main` (staff keep Google sign-in: PR #42 was closed on purpose)
 - **AI Tool & Model:** Claude Code
 
