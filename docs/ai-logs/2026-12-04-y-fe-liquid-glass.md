@@ -59,3 +59,4 @@ Screenshots of every page (dark, light, 1366 px and 390 px) were reviewed by han
 
 ## 5. Human Review & Manual Corrections
 - Pending: Thiên Ý tests the UI locally before any PR is opened.
+- After Thiên Ý's screenshot of the old submit screen (green box above a still-open form): the form is now replaced by a confirmation card with next steps, 'Đến trang tra cứu' and 'Nộp hồ sơ khác', scrolled into view. E2E re-run: 1 passed.
