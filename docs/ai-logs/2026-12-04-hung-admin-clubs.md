@@ -15,13 +15,15 @@ Khi chạy local: "admin thì không tham gia phỏng vấn" (menu "Lịch phỏ
 - **Frontend:** form "Thêm câu lạc bộ" trên `/staff/admin`, tải lại danh sách CLB (cache dùng chung nên trang chủ cũng cập nhật); `staffApi.createClub`; sinh lại `openapi.json` + `schema.ts` (`pnpm gen:api`).
 - **Thanh điều hướng (`AppShell.tsx`, `globals.css`):** trong `/staff` thanh trên chỉ còn logo + nhãn "Nhân sự", link "Trang công khai", nút đổi giao diện (icon) và menu tài khoản (avatar chữ cái đầu, tên/email, vai trò, mục Không gian nhân sự / Trang công khai / Đăng xuất; đóng khi bấm ra ngoài, Esc hoặc chuyển trang). Trang công khai: link Đợt tuyển / Tra cứu hồ sơ, nút "Không gian nhân sự" khi đã đăng nhập. ≤ 720px: link xuống hàng riêng, ẩn chữ trong nút tài khoản; ≤ 860px sidebar thành một hàng cuộn ngang.
 - **Sidebar nhân sự:** chia nhóm "Chung", "Quản trị", "Câu lạc bộ của tôi"; bỏ email lặp lại (đã ở menu tài khoản). Giữ nhãn "Quản trị hệ thống" vì E2E bấm theo chữ này; vai trò trong menu tài khoản ghi "Admin hệ thống" để không trùng chữ.
+- **Gọn trang quản trị ("thừa"):** bỏ ô Gmail lặp ở từng CLB; trang admin chỉ còn danh sách CLB (tên, đường dẫn, nút "Quản lý") và nút "+ Thêm CLB" mở form. Mọi quyền, kể cả Quản lý CLB (admin chọn trong danh sách vai trò, gọi `POST /api/admin/clubs/{id}/managers`), cấp ở một chỗ: tab "Nhân sự & phân quyền". Form cấp quyền thành một hàng; chưa có nhân sự thì hiện thông báo thay vì bảng trống; ẩn nút "Thu hồi" ở dòng Quản lý CLB với người không phải admin (backend trả 403). Admin không còn thấy 3 nhãn vai trò ở tiêu đề CLB. E2E bước 1 đổi theo luồng mới.
 - Mục 5 `ke-hoach-nhom-chot.md` (dòng T2) cập nhật route, quy tắc slug và mã lỗi.
 
 ## 3. Files Created / Modified
 - `backend/src/ClubPass.Api/Features/Clubs/AdminClubsController.cs`, `Requests.cs`, `ClubService.cs`
 - `backend/tests/ClubPass.Api.Tests/AdminClubApiTests.cs` (17 test: 401, 403 CLUB_MANAGER, tạo + public + cấp Quản lý, slug tự tạo, 409 trùng slug, 9 trường hợp validate, 3 Slugify)
 - `frontend/src/components/layout/AppShell.tsx`, `frontend/src/app/globals.css`, `frontend/src/app/staff/page.tsx`
-- `frontend/src/app/staff/layout.tsx`, `frontend/src/app/staff/admin/page.tsx`, `frontend/src/lib/api/client.ts`, `frontend/src/lib/api/generated/openapi.json`, `schema.ts`
+- `frontend/src/app/staff/layout.tsx`, `frontend/src/app/staff/admin/page.tsx`, `frontend/src/app/staff/clubs/[clubId]/page.tsx`
+- `tests/e2e/tests/two-round-flow.spec.ts` — bước admin cấp Quản lý trong tab Nhân sự, `frontend/src/lib/api/client.ts`, `frontend/src/lib/api/generated/openapi.json`, `schema.ts`
 - `docs/requirements/ke-hoach-nhom-chot.md`
 
 ## 4. Verification Commands & Observed Results
@@ -30,6 +32,7 @@ dotnet build backend/ClubPass.sln --configuration Release   # 0 warnings
 CLUBPASS_TEST_POSTGRES="Host=localhost;Port=5433;..." dotnet test backend/ClubPass.sln --configuration Release   # 329 passed
 dotnet ef migrations has-pending-model-changes --project src/ClubPass.Api --no-build --configuration Release   # no changes
 pnpm --dir frontend lint && pnpm --dir frontend test && npx tsc --noEmit   # ok, 16 passed
+E2E_ADMIN_EMAIL=admin@clubpass.local pnpm --dir tests/e2e exec playwright test two-round-flow.spec.ts   # 1 passed (local stack)
 ```
 Local (API Development + `pnpm dev`): đăng nhập admin → menu không còn "Lịch phỏng vấn của tôi"; tạo "CLB Nhiếp ảnh" → slug `clb-nhiep-anh`, hiện ngay trong danh sách để cấp Quản lý. Nav kiểm tra ở 1280px, 700px và 375px, sáng và tối, mở/đóng menu tài khoản (click, Esc).
 
