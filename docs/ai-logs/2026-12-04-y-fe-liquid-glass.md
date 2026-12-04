@@ -3,7 +3,7 @@
 - **Date:** 2026-12-04
 - **Member:** Thiên Ý
 - **Branch / PR:** `feat/y-fe-liquid-glass` / PR chưa mở (chờ Thiên Ý test local)
-- **Task Reference:** Stage B (frontend Next.js) in `docs/requirements/ke-hoach-nhom-chot.md`; built on top of the T5 staff password login branch (`feat/y-staff-password-login`)
+- **Task Reference:** Stage B (frontend Next.js) in `docs/requirements/ke-hoach-nhom-chot.md`; based on `main` (staff keep Google sign-in: PR #42 was closed on purpose)
 - **AI Tool & Model:** Claude Code
 
 ## 1. Prompt / Intent Summary
@@ -43,6 +43,7 @@ Bugs fixed:
 - `frontend/src/app/page.tsx`, `frontend/src/features/public/CampaignCard.tsx` — hero, steps, sections with loading/empty states
 - `frontend/src/app/campaigns/[campaignId]/page.tsx` — split layout, consent box, `aria-invalid` on fields with errors
 - `frontend/src/app/status/page.tsx`, `frontend/src/features/applicant/BookingPanel.tsx` — hashchange fix, selectable slot cards
+- `frontend/src/app/login/page.tsx` — Google sign-in page in a glass card, Google's black pill button (`filled_black`)
 - `frontend/src/components/ui/Feedback.tsx`, `Badges.tsx`, `components/forms/Field.tsx` — grayscale alerts, badges, field errors
 - `frontend/src/features/staff/*.tsx`, `frontend/src/app/staff/**/page.tsx` — bug fixes listed above
 
@@ -52,11 +53,12 @@ pnpm --dir frontend exec tsc --noEmit   # no errors
 pnpm --dir frontend lint                # ✔ No ESLint warnings or errors
 pnpm --dir frontend test                # 4 files, 16 tests passed
 pnpm --dir frontend build               # compiled, 13 routes
-# Full stack locally: PostgreSQL 16 (docker compose), API in Development with Seed:StaffAccounts=true
+# Full stack locally: PostgreSQL 16 (docker compose), API in Development (dev e-mail sign-in for the E2E actors)
 pnpm --dir tests/e2e exec playwright test two-round-flow.spec.ts   # 1 passed (dev server 35 s, production build 17 s)
 ```
 Screenshots of every page (dark, light, 1366 px and 390 px) were reviewed by hand before and after the redesign.
 
 ## 5. Human Review & Manual Corrections
+- Thiên Ý: keep Google sign-in (the 5 prepared accounts of PR #42 are not wanted), so the work was moved onto `main`.
 - Pending: Thiên Ý tests the UI locally before any PR is opened.
 - After Thiên Ý's screenshot of the old submit screen (green box above a still-open form): the form is now replaced by a confirmation card with next steps, 'Đến trang tra cứu' and 'Nộp hồ sơ khác', scrolled into view. E2E re-run: 1 passed.
